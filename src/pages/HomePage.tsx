@@ -130,7 +130,7 @@ export function HomePage({ navigate }: HomePageProps) {
     <main>
       {/* Full-Width Promotional Slideshow */}
       <section className="relative bg-[#0F172A] overflow-hidden">
-        <div className="relative h-[380px] sm:h-[460px] lg:h-[500px] w-full">
+        <div className="relative h-[400px] sm:h-[460px] lg:h-[500px] w-full">
           {activeBanner && (
             <>
               <img
@@ -158,7 +158,7 @@ export function HomePage({ navigate }: HomePageProps) {
                     <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1.5 text-white">Save to Buy</span>
                     <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1.5 text-white">Buy Now, Pay Later</span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <div className="flex flex-nowrap items-center gap-2 pt-1 w-full max-w-[440px]">
                     <button
                       type="button"
                       onClick={() =>
@@ -170,7 +170,7 @@ export function HomePage({ navigate }: HomePageProps) {
                               : activeBanner.targetCategory,
                         })
                       }
-                      className="px-6 py-3 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875] transition-colors inline-flex items-center gap-2"
+                      className="flex-1 min-w-0 justify-center px-3 sm:px-6 py-3 bg-[#004A99] text-white text-xs sm:text-sm font-semibold rounded-xl hover:bg-[#003875] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <span>{activeBanner.ctaLabel}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -178,9 +178,9 @@ export function HomePage({ navigate }: HomePageProps) {
                     <button
                       type="button"
                       onClick={() => navigate({ page: 'shop' })}
-                      className="px-5 py-3 bg-white/10 backdrop-blur-sm text-white border border-white/25 text-sm font-semibold rounded-xl hover:bg-white/20 transition-colors"
+                      className="flex-1 min-w-0 px-3 sm:px-5 py-3 bg-white/10 backdrop-blur-sm text-white border border-white/25 text-xs sm:text-sm font-semibold rounded-xl hover:bg-white/20 transition-colors whitespace-nowrap"
                     >
-                      Browse {products.length} Appliances
+                      Browse Appliances
                     </button>
                   </div>
                 </div>
