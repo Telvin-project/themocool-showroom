@@ -154,9 +154,9 @@ export function HomePage({ navigate }: HomePageProps) {
                   <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-lg">
                     {activeBanner.subtitle}
                   </p>
-                  <div className="space-y-1.5 text-xs sm:text-sm text-slate-200">
-                    <p className="font-medium">Visit our showroom: {settings.showroomAddress}</p>
-                    <p className="text-slate-300">Pay with Paystack, PaySmallSmall instalments (30% minimum deposit), or Credably Buy Now, Pay Later.</p>
+                  <div className="flex flex-wrap gap-2 text-xs sm:text-sm font-semibold">
+                    <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1.5 text-white">Save to Buy</span>
+                    <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1.5 text-white">Buy Now, Pay Later</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <button
