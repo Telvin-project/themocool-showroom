@@ -141,8 +141,8 @@ export function HomePage({ navigate }: HomePageProps) {
               />
               <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-slate-950/20" />
 
-              <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center">
-                <div className="max-w-xl space-y-5">
+              <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-start sm:items-center py-6 sm:py-0">
+                <div className="max-w-xl space-y-3">
                   {activeBanner.badgeText && (
                     <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
                       {activeBanner.badgeText}
