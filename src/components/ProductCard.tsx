@@ -50,7 +50,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           onClick={() => toggleWishlist(product)}
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
           className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 border border-slate-200 flex items-center justify-center transition-colors ${
-            isWishlisted ? 'text-[#C8102E]' : 'text-slate-400 hover:text-slate-800'
+            isWishlisted ? 'text-[#004A99]' : 'text-slate-400 hover:text-slate-800'
           }`}
         >
           <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} />
@@ -69,7 +69,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             {hasDiscount && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#C8102E] font-semibold">-{discountPercent}%</span>
+                <span className="text-[#004A99] font-semibold">-{discountPercent}%</span>
               </>
             )}
           </div>
@@ -79,7 +79,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             onClick={() => onSelect(product.slug)}
             className="text-left w-full"
           >
-            <h3 className="font-display text-xs sm:text-sm font-semibold text-slate-900 line-clamp-2 leading-snug hover:text-[#C8102E] transition-colors">
+            <h3 className="font-display text-xs sm:text-sm font-semibold text-slate-900 line-clamp-2 leading-snug hover:text-[#004A99] transition-colors">
               {product.name}
             </h3>
           </button>
@@ -103,7 +103,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             onClick={() => addToCart(product, 1)}
             className={`w-full py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               product.inStock
-                ? 'bg-[#0F172A] text-white hover:bg-[#C8102E]'
+                ? 'bg-[#0F172A] text-white hover:bg-[#004A99]'
                 : 'bg-slate-100 text-slate-400 cursor-not-allowed'
             }`}
           >

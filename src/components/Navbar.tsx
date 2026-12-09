@@ -86,8 +86,8 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
           <button
             type="button"
             onClick={() => navigate({ page: 'home' })}
-            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#C8102E] ${
-              route.page === 'home' ? 'text-[#C8102E] font-semibold' : ''
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#004A99] ${
+              route.page === 'home' ? 'text-[#004A99] font-semibold' : ''
             }`}
           >
             Home
@@ -95,8 +95,8 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
           <button
             type="button"
             onClick={() => navigate({ page: 'shop' })}
-            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#C8102E] ${
-              route.page === 'shop' ? 'text-[#C8102E] font-semibold' : ''
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#004A99] ${
+              route.page === 'shop' ? 'text-[#004A99] font-semibold' : ''
             }`}
           >
             Shop
@@ -109,7 +109,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
             <button
               type="button"
               onClick={() => setCatDropdownOpen(!catDropdownOpen)}
-              className="flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors hover:text-[#C8102E] py-2"
+              className="flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors hover:text-[#004A99] py-2"
             >
               <span>Categories</span>
               <ChevronDown className="w-3.5 h-3.5" />
@@ -124,7 +124,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
                       setCatDropdownOpen(false);
                       navigate({ page: 'shop', category: cat.slug });
                     }}
-                    className="flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#C8102E] rounded-lg text-left"
+                    className="flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#004A99] rounded-lg text-left"
                   >
                     <span>{cat.name}</span>
                     <span className="text-slate-400 tabular-nums">{cat.count}</span>
@@ -136,7 +136,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
           <button
             type="button"
             onClick={() => navigate({ page: 'account', tab: 'orders' })}
-            className="whitespace-nowrap shrink-0 transition-colors hover:text-[#C8102E]"
+            className="whitespace-nowrap shrink-0 transition-colors hover:text-[#004A99]"
           >
             Orders
           </button>
@@ -144,8 +144,8 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
             <button
               type="button"
               onClick={() => navigate({ page: 'admin' })}
-              className={`flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors hover:text-[#C8102E] ${
-                route.page === 'admin' ? 'text-[#C8102E] font-semibold' : ''
+              className={`flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors hover:text-[#004A99] ${
+                route.page === 'admin' ? 'text-[#004A99] font-semibold' : ''
               }`}
             >
               <ShieldCheck className="w-4 h-4" />
@@ -159,7 +159,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="p-2 text-slate-700 hover:text-[#C8102E] rounded-lg transition-colors"
+            className="p-2 text-slate-700 hover:text-[#004A99] rounded-lg transition-colors"
             aria-label="Search products"
           >
             <Search className="w-5 h-5" />
@@ -168,7 +168,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
           <button
             type="button"
             onClick={() => navigate({ page: 'account', tab: 'wishlist' })}
-            className="relative p-2 text-slate-700 hover:text-[#C8102E] rounded-lg transition-colors"
+            className="relative p-2 text-slate-700 hover:text-[#004A99] rounded-lg transition-colors"
             aria-label="Wishlist"
           >
             <Heart className="w-5 h-5" />
@@ -182,7 +182,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
           <button
             type="button"
             onClick={() => (user ? navigate({ page: 'account', tab: 'profile' }) : onOpenAuthModal())}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:text-[#C8102E] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:text-[#004A99] rounded-lg transition-colors whitespace-nowrap shrink-0"
             aria-label="Account"
           >
             <User className="w-5 h-5" />
@@ -194,7 +194,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}
-            className="relative flex items-center gap-2 px-3 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#C8102E] transition-colors whitespace-nowrap shrink-0"
+            className="relative flex items-center gap-2 px-3 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#004A99] transition-colors whitespace-nowrap shrink-0"
             aria-label="Open shopping cart"
           >
             <ShoppingBag className="w-4 h-4" />
@@ -245,7 +245,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
                   setMobileMenuOpen(false);
                   navigate({ page: 'admin' });
                 }}
-                className="px-3 py-2.5 text-left text-sm font-semibold text-[#C8102E] hover:bg-slate-50 rounded-lg"
+                className="px-3 py-2.5 text-left text-sm font-semibold text-[#004A99] hover:bg-slate-50 rounded-lg"
               >
                 Admin Dashboard
               </button>
@@ -290,7 +290,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
               />
               <button
                 type="submit"
-                className="px-4 py-1.5 bg-[#C8102E] text-white text-xs font-semibold rounded-lg hover:bg-[#a60d26] shrink-0"
+                className="px-4 py-1.5 bg-[#004A99] text-white text-xs font-semibold rounded-lg hover:bg-[#003875] shrink-0"
               >
                 Search
               </button>

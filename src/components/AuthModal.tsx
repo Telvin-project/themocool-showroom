@@ -81,7 +81,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         </button>
 
         <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C8102E] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#004A99] mb-1">
             Thermocool Showroom Abuja
           </p>
           <h2 className="font-display text-2xl font-bold text-slate-900">
@@ -189,7 +189,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-[#C8102E] text-white text-sm font-semibold rounded-xl hover:bg-[#a60d26] disabled:opacity-50 transition-colors"
+            className="w-full py-3 px-4 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875] disabled:opacity-50 transition-colors"
           >
             {loading
               ? 'Please wait...'
@@ -207,7 +207,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               <button
                 type="button"
                 onClick={() => setMode('register')}
-                className="font-semibold text-slate-900 hover:text-[#C8102E]"
+                className="font-semibold text-slate-900 hover:text-[#004A99]"
               >
                 Create account
               </button>
@@ -223,7 +223,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
             <button
               type="button"
               onClick={() => setMode('login')}
-              className="font-semibold text-slate-900 hover:text-[#C8102E]"
+              className="font-semibold text-slate-900 hover:text-[#004A99]"
             >
               Back to Sign In
             </button>

@@ -105,21 +105,21 @@ export function Footer({ navigate }: { navigate: (r: AppRoute) => void }) {
         <div className="space-y-3 text-sm">
           <h3 className="font-display text-sm font-semibold text-white mb-4">Wuse 2 Showroom</h3>
           <div className="flex items-start gap-2.5 text-slate-400">
-            <MapPin className="w-4 h-4 text-[#C8102E] shrink-0 mt-0.5" />
+            <MapPin className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
             <span>{settings.showroomAddress}</span>
           </div>
           <div className="flex items-start gap-2.5 text-slate-400">
-            <Phone className="w-4 h-4 text-[#C8102E] shrink-0 mt-0.5" />
+            <Phone className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
             <span className="tabular-nums">{settings.supportPhones.join(' · ')}</span>
           </div>
           <div className="flex items-center gap-2.5 text-slate-400">
-            <Mail className="w-4 h-4 text-[#C8102E] shrink-0" />
+            <Mail className="w-4 h-4 text-[#38BDF8] shrink-0" />
             <a href={`mailto:${settings.supportEmail}`} className="hover:text-white">
               {settings.supportEmail}
             </a>
           </div>
           <div className="flex items-center gap-2.5 text-slate-400">
-            <Clock className="w-4 h-4 text-[#C8102E] shrink-0" />
+            <Clock className="w-4 h-4 text-[#38BDF8] shrink-0" />
             <span>Mon – Sat: 8:30 AM – 6:00 PM</span>
           </div>
         </div>

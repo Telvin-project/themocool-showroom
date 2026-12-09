@@ -28,7 +28,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
                 this.setState({ hasError: false, message: '' });
                 window.location.href = '/';
               }}
-              className="px-5 py-2.5 bg-[#C8102E] text-white text-sm font-semibold rounded-lg hover:bg-[#a60d26] transition-colors"
+              className="px-5 py-2.5 bg-[#004A99] text-white text-sm font-semibold rounded-lg hover:bg-[#003875] transition-colors"
             >
               Return to Showroom
             </button>

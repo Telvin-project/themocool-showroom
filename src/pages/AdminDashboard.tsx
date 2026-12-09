@@ -322,7 +322,7 @@ export function AdminDashboard() {
     return (
       <main className="max-w-xl mx-auto px-4 py-16 text-center">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
-          <Lock className="w-10 h-10 text-[#C8102E] mx-auto" />
+          <Lock className="w-10 h-10 text-[#004A99] mx-auto" />
           <h1 className="font-display text-xl font-bold text-slate-900">Administrator Access Only</h1>
           <p className="text-sm text-slate-600">
             Sign in with the verified administrator Google account to manage inventory, orders, Credably & Paystack transactions, PaySmallSmall plans, and showroom settings.
@@ -349,7 +349,7 @@ export function AdminDashboard() {
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6 mb-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C8102E] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#004A99] mb-1">
             Showroom Operations Console
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
@@ -361,7 +361,7 @@ export function AdminDashboard() {
             type="button"
             disabled={syncingCatalog}
             onClick={handleSyncMigratedProductsToFirestore}
-            className="px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#C8102E] disabled:opacity-50"
+            className="px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#004A99] disabled:opacity-50"
           >
             {syncingCatalog ? 'Syncing...' : 'Sync 111 Migrated Products to DB'}
           </button>
@@ -393,7 +393,7 @@ export function AdminDashboard() {
             onClick={() => setTab(id as typeof tab)}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
               tab === id
-                ? 'bg-[#C8102E] text-white'
+                ? 'bg-[#004A99] text-white'
                 : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-900'
             }`}
           >
@@ -417,7 +417,7 @@ export function AdminDashboard() {
             </div>
             <div className="bg-white border border-slate-200 rounded-2xl p-5">
               <p className="text-xs text-slate-500 mb-1">Pending Payments</p>
-              <p className="font-display text-2xl font-bold text-[#C8102E] tabular-nums">
+              <p className="font-display text-2xl font-bold text-[#004A99] tabular-nums">
                 {metrics.pendingOrders}
               </p>
             </div>
@@ -493,7 +493,7 @@ export function AdminDashboard() {
                   latestArrival: true,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#C8102E] text-white text-xs font-semibold rounded-lg"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#004A99] text-white text-xs font-semibold rounded-lg"
             >
               <Plus className="w-4 h-4" />
               <span>Add Product</span>
@@ -621,7 +621,7 @@ export function AdminDashboard() {
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#C8102E] text-white text-xs font-semibold rounded-lg"
+                  className="px-5 py-2 bg-[#004A99] text-white text-xs font-semibold rounded-lg"
                 >
                   Save Product
                 </button>
@@ -663,7 +663,7 @@ export function AdminDashboard() {
                         <button
                           type="button"
                           onClick={() => setEditingProduct(p)}
-                          className="text-[#C8102E] font-semibold hover:underline"
+                          className="text-[#004A99] font-semibold hover:underline"
                         >
                           Edit
                         </button>
@@ -834,7 +834,7 @@ export function AdminDashboard() {
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-slate-500">Outstanding Balance</p>
-                  <p className="text-lg font-bold text-[#C8102E] tabular-nums">
+                  <p className="text-lg font-bold text-[#004A99] tabular-nums">
                     {formatNaira(pl.outstandingBalance)}
                   </p>
                 </div>
@@ -1027,7 +1027,7 @@ export function AdminDashboard() {
 
           <button
             type="submit"
-            className="px-6 py-3 bg-[#C8102E] text-white text-sm font-semibold rounded-xl hover:bg-[#a60d26]"
+            className="px-6 py-3 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875]"
           >
             Save Store Settings
           </button>

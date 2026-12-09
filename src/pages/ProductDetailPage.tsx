@@ -64,7 +64,7 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
         <button
           type="button"
           onClick={() => navigate({ page: 'shop' })}
-          className="inline-flex items-center gap-1 font-semibold text-slate-800 hover:text-[#C8102E]"
+          className="inline-flex items-center gap-1 font-semibold text-slate-800 hover:text-[#004A99]"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Shop</span>
@@ -103,7 +103,7 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
                   onClick={() => setActiveImage(idx)}
                   className={`w-20 h-20 rounded-xl bg-white border p-1.5 shrink-0 transition-all ${
                     idx === activeImage
-                      ? 'border-[#C8102E] ring-1 ring-[#C8102E]'
+                      ? 'border-[#004A99] ring-1 ring-[#004A99]'
                       : 'border-slate-200 hover:border-slate-400'
                   }`}
                 >
@@ -150,7 +150,7 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
                   <span className="text-base text-slate-400 line-through tabular-nums">
                     {formatNaira(product.regularPrice)}
                   </span>
-                  <span className="text-xs font-semibold text-[#C8102E]">
+                  <span className="text-xs font-semibold text-[#004A99]">
                     Save {formatNaira(savings)}
                   </span>
                 </>
@@ -189,7 +189,7 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
                 onClick={() => {
                   addToCart(product, qty);
                 }}
-                className="flex-1 py-3.5 px-6 bg-[#C8102E] text-white text-sm font-semibold rounded-xl hover:bg-[#a60d26] disabled:bg-slate-200 disabled:text-slate-400 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                className="flex-1 py-3.5 px-6 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875] disabled:bg-slate-200 disabled:text-slate-400 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>{product.inStock ? 'Add to Cart' : 'Out of Stock'}</span>
@@ -201,7 +201,7 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
                 aria-label="Save to wishlist"
                 className={`p-3.5 rounded-xl border transition-colors ${
                   isWishlisted
-                    ? 'border-[#C8102E] text-[#C8102E] bg-rose-50'
+                    ? 'border-[#004A99] text-[#004A99] bg-blue-50'
                     : 'border-slate-200 text-slate-600 hover:border-slate-900'
                 }`}
               >
@@ -237,10 +237,10 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                  <CalendarClock className="w-4 h-4 text-[#C8102E]" />
+                  <CalendarClock className="w-4 h-4 text-[#004A99]" />
                   PaySmallSmall Estimator (Min. 30% Deposit)
                 </span>
-                <span className="text-xs font-semibold text-[#C8102E] tabular-nums">
+                <span className="text-xs font-semibold text-[#004A99] tabular-nums">
                   {depositPercent}% Deposit
                 </span>
               </div>
@@ -251,7 +251,7 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
                 step={5}
                 value={depositPercent}
                 onChange={(e) => setDepositPercent(Number(e.target.value))}
-                className="w-full accent-[#C8102E]"
+                className="w-full accent-[#004A99]"
               />
               <div className="flex items-center justify-between text-xs text-slate-600">
                 <span>
@@ -290,11 +290,11 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
 
             <div className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#C8102E] shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[#004A99] shrink-0" />
                 <span>Genuine Haier Thermocool Warranty</span>
               </div>
               <div className="flex items-center gap-2">
-                <Truck className="w-4 h-4 text-[#C8102E] shrink-0" />
+                <Truck className="w-4 h-4 text-[#004A99] shrink-0" />
                 <span>FCT Abuja Same-Day / Nationwide Delivery</span>
               </div>
             </div>
@@ -316,7 +316,7 @@ export function ProductDetailPage({ slug, navigate }: ProductDetailPageProps) {
           <ul className="space-y-2.5">
             {product.specifications.map((spec, idx) => (
               <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
-                <Check className="w-4 h-4 text-[#C8102E] shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-[#004A99] shrink-0 mt-0.5" />
                 <span>{spec}</span>
               </li>
             ))}

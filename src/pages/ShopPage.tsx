@@ -99,7 +99,7 @@ export function ShopPage({
       {/* Header */}
       <div className="border-b border-slate-200 pb-6 mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C8102E] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#004A99] mb-1">
             Haier Thermocool Catalogue
           </p>
           <h1 className="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">
@@ -197,7 +197,7 @@ export function ShopPage({
               setInStockOnly(e.target.checked);
               setPage(1);
             }}
-            className="rounded border-slate-300 text-[#C8102E] focus:ring-[#C8102E]"
+            className="rounded border-slate-300 text-[#004A99] focus:ring-[#004A99]"
           />
           <span>In stock only</span>
         </label>
@@ -221,7 +221,7 @@ export function ShopPage({
               setSpecialFilter('all');
               setInStockOnly(false);
             }}
-            className="px-5 py-2.5 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#C8102E]"
+            className="px-5 py-2.5 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#004A99]"
           >
             Reset Filters
           </button>
@@ -262,7 +262,7 @@ export function ShopPage({
               }}
               className={`w-9 h-9 text-xs font-semibold rounded-lg tabular-nums ${
                 pNum === currentPage
-                  ? 'bg-[#C8102E] text-white'
+                  ? 'bg-[#004A99] text-white'
                   : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-900'
               }`}
             >

@@ -542,7 +542,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                   tab: confirmedOrder.paymentMethod === 'paysmallsmall' ? 'paysmallsmall' : 'orders',
                 })
               }
-              className="px-5 py-3 bg-[#0F172A] text-white text-sm font-semibold rounded-xl hover:bg-[#C8102E] transition-colors"
+              className="px-5 py-3 bg-[#0F172A] text-white text-sm font-semibold rounded-xl hover:bg-[#004A99] transition-colors"
             >
               View in My Dashboard
             </button>
@@ -564,7 +564,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
       <button
         type="button"
         onClick={() => navigate({ page: 'shop' })}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#C8102E] mb-6"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#004A99] mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Back to Showroom</span>
@@ -580,7 +580,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
           <button
             type="button"
             onClick={onOpenAuthModal}
-            className="px-4 py-2 bg-[#C8102E] text-white text-xs font-semibold rounded-lg shrink-0"
+            className="px-4 py-2 bg-[#004A99] text-white text-xs font-semibold rounded-lg shrink-0"
           >
             Sign In / Register
           </button>
@@ -595,7 +595,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
           <button
             type="button"
             onClick={() => navigate({ page: 'shop' })}
-            className="px-5 py-2.5 bg-[#0F172A] text-white text-sm font-semibold rounded-xl hover:bg-[#C8102E]"
+            className="px-5 py-2.5 bg-[#0F172A] text-white text-sm font-semibold rounded-xl hover:bg-[#004A99]"
           >
             Browse Appliances
           </button>
@@ -746,7 +746,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                           name="deliveryZone"
                           checked={selectedZoneId === zone.id}
                           onChange={() => setSelectedZoneId(zone.id)}
-                          className="accent-[#C8102E]"
+                          className="accent-[#004A99]"
                         />
                         <div>
                           <p className="text-xs sm:text-sm font-semibold text-slate-900">{zone.label}</p>
@@ -785,12 +785,12 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                   onClick={() => setPaymentMethod('paystack')}
                   className={`p-4 rounded-xl border text-left transition-all ${
                     paymentMethod === 'paystack'
-                      ? 'border-[#C8102E] bg-rose-50/40'
+                      ? 'border-[#004A99] bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-400'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <CreditCard className="w-5 h-5 text-[#C8102E]" />
+                    <CreditCard className="w-5 h-5 text-[#004A99]" />
                     <span className="text-[11px] font-semibold text-slate-500">
                       {gatewayConfig.paystackConfigured ? 'Live' : 'Env Setup Required'}
                     </span>
@@ -806,12 +806,12 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                   onClick={() => setPaymentMethod('bank_transfer')}
                   className={`p-4 rounded-xl border text-left transition-all ${
                     paymentMethod === 'bank_transfer'
-                      ? 'border-[#C8102E] bg-rose-50/40'
+                      ? 'border-[#004A99] bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-400'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <Landmark className="w-5 h-5 text-[#C8102E]" />
+                    <Landmark className="w-5 h-5 text-[#004A99]" />
                     <span className="text-[11px] font-semibold text-emerald-700">Ready</span>
                   </div>
                   <p className="font-display text-sm font-bold text-slate-900">
@@ -827,12 +827,12 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                   onClick={() => setPaymentMethod('credably')}
                   className={`p-4 rounded-xl border text-left transition-all ${
                     paymentMethod === 'credably'
-                      ? 'border-[#C8102E] bg-rose-50/40'
+                      ? 'border-[#004A99] bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-400'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <Award className="w-5 h-5 text-[#C8102E]" />
+                    <Award className="w-5 h-5 text-[#004A99]" />
                     <span className="text-[11px] font-semibold text-slate-500">
                       {gatewayConfig.credablyConfigured ? 'Live BNPL' : 'Merchant API Setup'}
                     </span>
@@ -850,12 +850,12 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                   onClick={() => setPaymentMethod('paysmallsmall')}
                   className={`p-4 rounded-xl border text-left transition-all ${
                     paymentMethod === 'paysmallsmall'
-                      ? 'border-[#C8102E] bg-rose-50/40'
+                      ? 'border-[#004A99] bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-400'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <CalendarClock className="w-5 h-5 text-[#C8102E]" />
+                    <CalendarClock className="w-5 h-5 text-[#004A99]" />
                     <span className="text-[11px] font-semibold text-emerald-700">30% Min. Deposit</span>
                   </div>
                   <p className="font-display text-sm font-bold text-slate-900">
@@ -927,7 +927,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                     <span className="text-xs font-bold text-slate-900">
                       Initial Deposit Percentage (Min. 30%)
                     </span>
-                    <span className="text-sm font-bold text-[#C8102E] tabular-nums">
+                    <span className="text-sm font-bold text-[#004A99] tabular-nums">
                       {validDepositPercent}% ({formatNaira(initialDeposit)})
                     </span>
                   </div>
@@ -938,7 +938,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                     step={5}
                     value={validDepositPercent}
                     onChange={(e) => setDepositPercent(Number(e.target.value))}
-                    className="w-full accent-[#C8102E]"
+                    className="w-full accent-[#004A99]"
                   />
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1055,7 +1055,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                 <span className="tabular-nums">{formatNaira(orderTotal)}</span>
               </div>
               {paymentMethod === 'paysmallsmall' && (
-                <div className="flex justify-between text-sm font-semibold text-[#C8102E] pt-1">
+                <div className="flex justify-between text-sm font-semibold text-[#004A99] pt-1">
                   <span>Initial Deposit Due Now ({validDepositPercent}%)</span>
                   <span className="tabular-nums">{formatNaira(initialDeposit)}</span>
                 </div>
@@ -1072,7 +1072,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 px-6 bg-[#C8102E] text-white text-sm font-semibold rounded-xl hover:bg-[#a60d26] disabled:opacity-50 transition-colors"
+              className="w-full py-3.5 px-6 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875] disabled:opacity-50 transition-colors"
             >
               {submitting
                 ? 'Processing...'

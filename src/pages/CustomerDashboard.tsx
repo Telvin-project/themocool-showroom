@@ -312,7 +312,7 @@ export function CustomerDashboard({
     return (
       <main className="max-w-xl mx-auto px-4 py-16 text-center">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
-          <User className="w-10 h-10 text-[#C8102E] mx-auto" />
+          <User className="w-10 h-10 text-[#004A99] mx-auto" />
           <h1 className="font-display text-2xl font-bold text-slate-900">Customer Dashboard</h1>
           <p className="text-sm text-slate-600">
             Sign in to view your orders, track deliveries, manage PaySmallSmall instalments, and save delivery addresses.
@@ -320,7 +320,7 @@ export function CustomerDashboard({
           <button
             type="button"
             onClick={onOpenAuthModal}
-            className="px-6 py-3 bg-[#C8102E] text-white text-sm font-semibold rounded-xl hover:bg-[#a60d26]"
+            className="px-6 py-3 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875]"
           >
             Sign In / Create Account
           </button>
@@ -335,7 +335,7 @@ export function CustomerDashboard({
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6 mb-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C8102E] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#004A99] mb-1">
             Customer Account
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
@@ -392,7 +392,7 @@ export function CustomerDashboard({
               <button
                 type="button"
                 onClick={() => navigate({ page: 'shop' })}
-                className="px-5 py-2.5 bg-[#C8102E] text-white text-xs font-semibold rounded-lg"
+                className="px-5 py-2.5 bg-[#004A99] text-white text-xs font-semibold rounded-lg"
               >
                 Browse Shop
               </button>
@@ -481,7 +481,7 @@ export function CustomerDashboard({
                 <div key={pl.id} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#C8102E]">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#004A99]">
                         Plan for Order #{pl.orderNumber} · {pl.schedule} schedule
                       </p>
                       <h3 className="font-display text-lg font-bold text-slate-900">
@@ -506,7 +506,7 @@ export function CustomerDashboard({
                     </div>
                     <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#C8102E] transition-all duration-300"
+                        className="h-full bg-[#004A99] transition-all duration-300"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -557,7 +557,7 @@ export function CustomerDashboard({
                             <button
                               type="button"
                               onClick={() => handlePayInstalment(pl, 'paystack')}
-                              className="px-4 py-2 bg-[#C8102E] text-white text-xs font-semibold rounded-lg"
+                              className="px-4 py-2 bg-[#004A99] text-white text-xs font-semibold rounded-lg"
                             >
                               Pay via Paystack
                             </button>
@@ -584,7 +584,7 @@ export function CustomerDashboard({
                             setPayingPlanId(pl.id);
                             setInstalmentAmountInput(String(Math.min(pl.outstandingBalance, pl.instalmentAmount || pl.initialDeposit)));
                           }}
-                          className="px-4 py-2.5 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#C8102E]"
+                          className="px-4 py-2.5 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#004A99]"
                         >
                           Make Instalment Payment
                         </button>
@@ -693,7 +693,7 @@ export function CustomerDashboard({
                 <button
                   type="button"
                   onClick={() => handleDeleteAddress(addr.id)}
-                  className="p-2 text-slate-400 hover:text-[#C8102E]"
+                  className="p-2 text-slate-400 hover:text-[#004A99]"
                   aria-label="Delete address"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -707,7 +707,7 @@ export function CustomerDashboard({
             className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
           >
             <h3 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[#C8102E]" /> Add Delivery Address
+              <Plus className="w-4 h-4 text-[#004A99]" /> Add Delivery Address
             </h3>
             <input
               type="text"
@@ -772,7 +772,7 @@ export function CustomerDashboard({
             </select>
             <button
               type="submit"
-              className="w-full py-2.5 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#C8102E]"
+              className="w-full py-2.5 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#004A99]"
             >
               Save Address
             </button>
@@ -817,7 +817,7 @@ export function CustomerDashboard({
             <div className="flex flex-wrap gap-3">
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-[#C8102E] text-white text-xs font-semibold rounded-lg"
+                className="px-5 py-2.5 bg-[#004A99] text-white text-xs font-semibold rounded-lg"
               >
                 Save Changes
               </button>

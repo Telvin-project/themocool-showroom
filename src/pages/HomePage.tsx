@@ -45,7 +45,7 @@ function HorizontalProductRow({
     <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
       <div className="flex items-end justify-between gap-4 mb-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C8102E] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#004A99] mb-1">
             {subtitle}
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
@@ -72,7 +72,7 @@ function HorizontalProductRow({
           <button
             type="button"
             onClick={onViewAll}
-            className="ml-2 text-xs sm:text-sm font-semibold text-slate-900 hover:text-[#C8102E] flex items-center gap-1 whitespace-nowrap"
+            className="ml-2 text-xs sm:text-sm font-semibold text-slate-900 hover:text-[#004A99] flex items-center gap-1 whitespace-nowrap"
           >
             <span>View all</span>
             <ArrowRight className="w-4 h-4" />
@@ -146,7 +146,7 @@ export function HomePage({ navigate }: HomePageProps) {
               <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center">
                 <div className="max-w-xl space-y-5">
                   {activeBanner.badgeText && (
-                    <p className="text-xs font-semibold uppercase tracking-widest text-rose-400">
+                    <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
                       {activeBanner.badgeText}
                     </p>
                   )}
@@ -168,7 +168,7 @@ export function HomePage({ navigate }: HomePageProps) {
                               : activeBanner.targetCategory,
                         })
                       }
-                      className="px-6 py-3 bg-[#C8102E] text-white text-sm font-semibold rounded-xl hover:bg-[#a60d26] transition-colors inline-flex items-center gap-2"
+                      className="px-6 py-3 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875] transition-colors inline-flex items-center gap-2"
                     >
                       <span>{activeBanner.ctaLabel}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -212,7 +212,7 @@ export function HomePage({ navigate }: HomePageProps) {
                     onClick={() => setSlideIdx(idx)}
                     aria-label={`Go to slide ${idx + 1}`}
                     className={`h-2 rounded-full transition-all ${
-                      idx === slideIdx ? 'w-7 bg-[#C8102E]' : 'w-2 bg-white/50 hover:bg-white/80'
+                      idx === slideIdx ? 'w-7 bg-[#004A99]' : 'w-2 bg-white/50 hover:bg-white/80'
                     }`}
                   />
                 ))}
@@ -226,28 +226,28 @@ export function HomePage({ navigate }: HomePageProps) {
       <section className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           <div className="flex items-center gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#C8102E] shrink-0" />
+            <ShieldCheck className="w-5 h-5 text-[#004A99] shrink-0" />
             <div>
               <p className="text-xs sm:text-sm font-semibold text-slate-900">Official Warranty</p>
               <p className="text-[11px] sm:text-xs text-slate-500">100% genuine Haier Thermocool</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Truck className="w-5 h-5 text-[#C8102E] shrink-0" />
+            <Truck className="w-5 h-5 text-[#004A99] shrink-0" />
             <div>
               <p className="text-xs sm:text-sm font-semibold text-slate-900">Abuja & Nationwide</p>
               <p className="text-[11px] sm:text-xs text-slate-500">Same-day FCT dispatch available</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <CalendarClock className="w-5 h-5 text-[#C8102E] shrink-0" />
+            <CalendarClock className="w-5 h-5 text-[#004A99] shrink-0" />
             <div>
               <p className="text-xs sm:text-sm font-semibold text-slate-900">PaySmallSmall</p>
               <p className="text-[11px] sm:text-xs text-slate-500">30% min. deposit · flexible plans</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <CreditCard className="w-5 h-5 text-[#C8102E] shrink-0" />
+            <CreditCard className="w-5 h-5 text-[#004A99] shrink-0" />
             <div>
               <p className="text-xs sm:text-sm font-semibold text-slate-900">Credably BNPL</p>
               <p className="text-[11px] sm:text-xs text-slate-500">Buy Now, Pay Later financing</p>
@@ -260,7 +260,7 @@ export function HomePage({ navigate }: HomePageProps) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-6">
         <div className="flex items-end justify-between mb-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#C8102E] mb-1">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#004A99] mb-1">
               Showroom Catalogue
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
@@ -270,7 +270,7 @@ export function HomePage({ navigate }: HomePageProps) {
           <button
             type="button"
             onClick={() => navigate({ page: 'shop' })}
-            className="text-xs sm:text-sm font-semibold text-slate-900 hover:text-[#C8102E] flex items-center gap-1"
+            className="text-xs sm:text-sm font-semibold text-slate-900 hover:text-[#004A99] flex items-center gap-1"
           >
             <span>All categories</span>
             <ArrowRight className="w-4 h-4" />
@@ -317,7 +317,7 @@ export function HomePage({ navigate }: HomePageProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 border border-slate-800">
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-widest text-rose-400">
+              <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
                 PaySmallSmall Instalment Plan
               </p>
               <h3 className="font-display text-2xl font-bold leading-tight text-balance">
@@ -332,7 +332,7 @@ export function HomePage({ navigate }: HomePageProps) {
               <button
                 type="button"
                 onClick={() => navigate({ page: 'shop' })}
-                className="px-4 py-2 bg-[#C8102E] text-white text-xs font-semibold rounded-lg hover:bg-[#a60d26] transition-colors"
+                className="px-4 py-2 bg-[#004A99] text-white text-xs font-semibold rounded-lg hover:bg-[#003875] transition-colors"
               >
                 Start a Plan
               </button>
@@ -341,7 +341,7 @@ export function HomePage({ navigate }: HomePageProps) {
 
           <div className="bg-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 border border-slate-200">
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#C8102E]">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#004A99]">
                 Flexible Checkout Options
               </p>
               <h3 className="font-display text-2xl font-bold text-slate-900 leading-tight text-balance">
@@ -353,13 +353,13 @@ export function HomePage({ navigate }: HomePageProps) {
             </div>
             <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 text-xs font-semibold text-slate-700">
               <span className="inline-flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4 text-[#C8102E]" /> Paystack
+                <CreditCard className="w-4 h-4 text-[#004A99]" /> Paystack
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Landmark className="w-4 h-4 text-[#C8102E]" /> Bank Transfer
+                <Landmark className="w-4 h-4 text-[#004A99]" /> Bank Transfer
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-[#C8102E]" /> Credably BNPL
+                <Award className="w-4 h-4 text-[#004A99]" /> Credably BNPL
               </span>
             </div>
           </div>

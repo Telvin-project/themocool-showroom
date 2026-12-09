@@ -21,7 +21,7 @@ export function CartDrawer({ onCheckout }: CartDrawerProps) {
       <aside className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col z-10 border-l border-slate-200">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="w-5 h-5 text-[#C8102E]" />
+            <ShoppingBag className="w-5 h-5 text-[#004A99]" />
             <h2 className="font-display text-base font-bold text-slate-900">Shopping Cart</h2>
           </div>
           <button
@@ -86,7 +86,7 @@ export function CartDrawer({ onCheckout }: CartDrawerProps) {
                     <button
                       type="button"
                       onClick={() => removeFromCart(product.id)}
-                      className="p-1.5 text-slate-400 hover:text-[#C8102E]"
+                      className="p-1.5 text-slate-400 hover:text-[#004A99]"
                       aria-label="Remove item"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -115,7 +115,7 @@ export function CartDrawer({ onCheckout }: CartDrawerProps) {
                 setIsCartOpen(false);
                 onCheckout();
               }}
-              className="w-full py-3 px-5 bg-[#C8102E] text-white text-sm font-semibold rounded-xl hover:bg-[#a60d26] transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 px-5 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875] transition-colors flex items-center justify-center gap-2"
             >
               <span>Proceed to Checkout</span>
               <ArrowRight className="w-4 h-4" />
