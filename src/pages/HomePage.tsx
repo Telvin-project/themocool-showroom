@@ -7,8 +7,6 @@ import {
   Truck,
   CreditCard,
   CalendarClock,
-  Landmark,
-  Award,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
@@ -132,7 +130,7 @@ export function HomePage({ navigate }: HomePageProps) {
     <main>
       {/* Full-Width Promotional Slideshow */}
       <section className="relative bg-[#0F172A] overflow-hidden">
-        <div className="relative h-[430px] sm:h-[520px] lg:h-[580px] w-full">
+        <div className="relative h-[380px] sm:h-[460px] lg:h-[500px] w-full">
           {activeBanner && (
             <>
               <img
@@ -156,6 +154,10 @@ export function HomePage({ navigate }: HomePageProps) {
                   <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-lg">
                     {activeBanner.subtitle}
                   </p>
+                  <div className="space-y-1.5 text-xs sm:text-sm text-slate-200">
+                    <p className="font-medium">Visit our showroom: {settings.showroomAddress}</p>
+                    <p className="text-slate-300">Pay with Paystack, PaySmallSmall instalments (30% minimum deposit), or Credably Buy Now, Pay Later.</p>
+                  </div>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <button
                       type="button"
@@ -312,59 +314,14 @@ export function HomePage({ navigate }: HomePageProps) {
         onSelectProduct={(slug) => navigate({ page: 'product', slug })}
       />
 
-      {/* Payment Promotion Banners (Paystack, Bank Transfer, Credably, PaySmallSmall) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 border border-slate-800">
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
-                PaySmallSmall Instalment Plan
-              </p>
-              <h3 className="font-display text-2xl font-bold leading-tight text-balance">
-                Lock in today’s price with just 30% initial deposit
-              </h3>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Choose daily, weekly, or monthly instalments with real-time progress tracking in your dashboard. Items are reserved for you and released upon 100% payment verification.
-              </p>
-            </div>
-            <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-              <span className="text-xs text-slate-400">Min. 30% deposit · Zero hidden fees</span>
-              <button
-                type="button"
-                onClick={() => navigate({ page: 'shop' })}
-                className="px-4 py-2 bg-[#004A99] text-white text-xs font-semibold rounded-lg hover:bg-[#003875] transition-colors"
-              >
-                Start a Plan
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 border border-slate-200">
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#004A99]">
-                Flexible Checkout Options
-              </p>
-              <h3 className="font-display text-2xl font-bold text-slate-900 leading-tight text-balance">
-                Credably BNPL, Paystack Cards & Direct Bank Transfer
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Split your purchase with Credably Buy Now, Pay Later financing, pay instantly via Paystack (Cards, USSD, Bank), or settle directly into our verified Abuja corporate account.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 text-xs font-semibold text-slate-700">
-              <span className="inline-flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4 text-[#004A99]" /> Paystack
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Landmark className="w-4 h-4 text-[#004A99]" /> Bank Transfer
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-[#004A99]" /> Credably BNPL
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Complete Products Catalogue */}
+      <HorizontalProductRow
+        title="Products"
+        subtitle="Explore the Full Showroom Range"
+        products={products}
+        onViewAll={() => navigate({ page: 'shop' })}
+        onSelectProduct={(slug) => navigate({ page: 'product', slug })}
+      />
 
       {/* Latest Arrivals Horizontal Slider */}
       <HorizontalProductRow
