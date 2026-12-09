@@ -1,0 +1,1038 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  BarChart3,
+  Package,
+  ShoppingCart,
+  Users,
+  CreditCard,
+  CalendarClock,
+  Settings,
+  Upload,
+  Plus,
+  Download,
+  CheckCircle2,
+  Lock,
+  Trash2,
+  Search,
+} from 'lucide-react';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
+import { useAuth } from '../context/AuthContext';
+import { useStore } from '../context/StoreContext';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { formatNaira } from '../data/storeDefaults';
+import { MIGRATED_PRODUCTS } from '../data/migratedCatalog';
+import {
+  Order,
+  PaySmallSmallPlan,
+  PaymentTransaction,
+  Product,
+  SiteSettings,
+  UserProfile,
+} from '../types';
+
+export function AdminDashboard() {
+  const { user, isAdmin, getIdToken } = useAuth();
+  const { products, categories, settings, reloadCatalog, reloadSettings, showToast } = useStore();
+
+  const [tab, setTab] = useState<
+    'analytics' | 'products' | 'orders' | 'payments' | 'paysmallsmall' | 'customers' | 'settings'
+  >('analytics');
+
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [plans, setPlans] = useState<PaySmallSmallPlan[]>([]);
+  const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
+  const [customers, setCustomers] = useState<UserProfile[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // Products search & editor
+  const [prodSearch, setProdSearch] = useState('');
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [bulkJson, setBulkJson] = useState('');
+  const [syncingCatalog, setSyncingCatalog] = useState(false);
+
+  // Order filter
+  const [orderFilter, setOrderFilter] = useState<string>('all');
+
+  // Settings form
+  const [settingsForm, setSettingsForm] = useState<SiteSettings>(settings);
+
+  useEffect(() => {
+    setSettingsForm(settings);
+  }, [settings]);
+
+  const loadAdminData = async () => {
+    if (!isAdmin) return;
+    setLoading(true);
+    try {
+      const [ordSnap, planSnap, txSnap, usrSnap] = await Promise.all([
+        getDocs(query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100))),
+        getDocs(query(collection(db, 'paySmallSmallPlans'), orderBy('createdAt', 'desc'), limit(100))),
+        getDocs(query(collection(db, 'transactions'), orderBy('createdAt', 'desc'), limit(100))),
+        getDocs(query(collection(db, 'users'), limit(100))),
+      ]);
+      setOrders(ordSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Order, 'id'>) })));
+      setPlans(
+        planSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PaySmallSmallPlan, 'id'>) }))
+      );
+      setTransactions(
+        txSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PaymentTransaction, 'id'>) }))
+      );
+      setCustomers(usrSnap.docs.map((d) => ({ ...(d.data() as UserProfile) })));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, 'admin_collections');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAdminData();
+  }, [isAdmin]);
+
+  const metrics = useMemo(() => {
+    const paidOrders = orders.filter((o) => o.paymentStatus === 'paid');
+    const revenue = paidOrders.reduce((s, o) => s + o.total, 0);
+    const pendingOrders = orders.filter(
+      (o) => o.paymentStatus === 'pending' || o.paymentStatus === 'awaiting_verification'
+    ).length;
+    const outOfStock = products.filter((p) => !p.inStock || p.stockQuantity <= 0).length;
+    const pssOutstanding = plans.reduce((s, p) => s + p.outstandingBalance, 0);
+    const credablyCount = transactions.filter((t) => t.gateway === 'credably').length;
+    return { revenue, pendingOrders, outOfStock, pssOutstanding, credablyCount };
+  }, [orders, products, plans, transactions]);
+
+  const handleSyncMigratedProductsToFirestore = async () => {
+    setSyncingCatalog(true);
+    try {
+      for (let i = 0; i < MIGRATED_PRODUCTS.length; i += 40) {
+        const batch = writeBatch(db);
+        const chunk = MIGRATED_PRODUCTS.slice(i, i + 40);
+        for (const p of chunk) {
+          batch.set(doc(db, 'products', p.id), p, { merge: true });
+        }
+        await batch.commit();
+      }
+      await reloadCatalog();
+      showToast(`Synced all ${MIGRATED_PRODUCTS.length} migrated products to Firestore!`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'products');
+    } finally {
+      setSyncingCatalog(false);
+    }
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    try {
+      const id =
+        editingProduct.id ||
+        `prod_${Date.now()}_${editingProduct.slug.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+      await setDoc(doc(db, 'products', id), {
+        ...editingProduct,
+        id,
+      });
+      setEditingProduct(null);
+      await reloadCatalog();
+      showToast('Product saved to Firestore.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'products');
+    }
+  };
+
+  const handleUploadImage = async (file: File) => {
+    if (!editingProduct) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const token = await getIdToken();
+        const resp = await fetch('/api/admin/upload-image', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            filename: file.name,
+            dataUrl: String(reader.result),
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || 'Upload failed');
+        setEditingProduct({
+          ...editingProduct,
+          images: [data.url, ...editingProduct.images],
+        });
+        showToast('Image uploaded and attached.');
+      } catch (err: unknown) {
+        showToast(err instanceof Error ? err.message : 'Image upload error');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleBulkImport = async () => {
+    try {
+      const parsed = JSON.parse(bulkJson);
+      if (!Array.isArray(parsed)) throw new Error('Bulk JSON must be an array of products.');
+      const batch = writeBatch(db);
+      for (const item of parsed.slice(0, 50)) {
+        const id = String(item.id || `imp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+        batch.set(doc(db, 'products', id), {
+          id,
+          name: String(item.name || 'Imported Product'),
+          slug: String(item.slug || id),
+          sku: String(item.sku || id),
+          price: Number(item.price || 0),
+          regularPrice: Number(item.regularPrice || item.price || 0),
+          onSale: Boolean(item.onSale),
+          category: String(item.category || 'Accessories'),
+          categorySlug: String(item.categorySlug || 'accessories'),
+          categories: [String(item.category || 'Accessories')],
+          shortDescription: String(item.shortDescription || ''),
+          description: String(item.description || ''),
+          specifications: Array.isArray(item.specifications) ? item.specifications : [],
+          images: Array.isArray(item.images) ? item.images : [],
+          inStock: item.inStock !== false,
+          stockQuantity: Number(item.stockQuantity ?? 10),
+          featured: Boolean(item.featured),
+          bestSeller: Boolean(item.bestSeller),
+          latestArrival: Boolean(item.latestArrival),
+        });
+      }
+      await batch.commit();
+      setBulkJson('');
+      await reloadCatalog();
+      showToast(`Imported ${Math.min(50, parsed.length)} products.`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Invalid JSON import payload');
+    }
+  };
+
+  const handleUpdateOrder = async (
+    order: Order,
+    updates: Partial<Pick<Order, 'orderStatus' | 'paymentStatus' | 'deliveryReleaseBlocked'>>
+  ) => {
+    // Enforce PaySmallSmall 100% payment rule even for admin releases
+    if (order.paymentMethod === 'paysmallsmall' && updates.deliveryReleaseBlocked === false) {
+      const matchingPlan = plans.find((p) => p.orderId === order.id);
+      if (matchingPlan && matchingPlan.outstandingBalance > 0) {
+        showToast(
+          `Blocked: PaySmallSmall balance of ${formatNaira(matchingPlan.outstandingBalance)} must be 100% paid before release.`
+        );
+        return;
+      }
+    }
+    try {
+      await updateDoc(doc(db, 'orders', order.id), {
+        ...updates,
+        updatedAt: serverTimestamp(),
+      });
+      await loadAdminData();
+      showToast(`Order #${order.orderNumber} updated.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+    }
+  };
+
+  const handleApprovePaySmallSmallPayment = async (plan: PaySmallSmallPlan, creditAmount: number) => {
+    const nextPaid = Math.min(plan.totalAmount, plan.amountPaid + creditAmount);
+    const nextBalance = Math.max(0, plan.totalAmount - nextPaid);
+    const fullyPaid = nextBalance === 0;
+    try {
+      await updateDoc(doc(db, 'paySmallSmallPlans', plan.id), {
+        amountPaid: nextPaid,
+        outstandingBalance: nextBalance,
+        status: fullyPaid ? 'completed' : 'active',
+        releaseEligible: fullyPaid,
+        updatedAt: serverTimestamp(),
+      });
+      if (fullyPaid) {
+        await updateDoc(doc(db, 'orders', plan.orderId), {
+          paymentStatus: 'paid',
+          orderStatus: 'confirmed',
+          deliveryReleaseBlocked: false,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await updateDoc(doc(db, 'orders', plan.orderId), {
+          paymentStatus: 'partial',
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await loadAdminData();
+      showToast(
+        fullyPaid
+          ? 'Plan 100% completed! Order unlocked for delivery.'
+          : `Credited ${formatNaira(creditAmount)} to PaySmallSmall plan.`
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `paySmallSmallPlans/${plan.id}`);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await setDoc(doc(db, 'siteSettings', 'store'), {
+        ...settingsForm,
+        updatedAt: serverTimestamp(),
+      });
+      await reloadSettings();
+      showToast('Store settings saved.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'siteSettings/store');
+    }
+  };
+
+  const handleDownloadBackup = async () => {
+    try {
+      const token = await getIdToken();
+      const resp = await fetch('/api/admin/backup-export', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await resp.json();
+      const blob = new Blob([JSON.stringify({ ...data, orders, plans, transactions }, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `thermocool-abuja-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      showToast('Backup export failed.');
+    }
+  };
+
+  if (!user || !isAdmin) {
+    return (
+      <main className="max-w-xl mx-auto px-4 py-16 text-center">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
+          <Lock className="w-10 h-10 text-[#C8102E] mx-auto" />
+          <h1 className="font-display text-xl font-bold text-slate-900">Administrator Access Only</h1>
+          <p className="text-sm text-slate-600">
+            Sign in with the verified administrator Google account to manage inventory, orders, Credably & Paystack transactions, PaySmallSmall plans, and showroom settings.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const filteredProducts = products.filter((p) => {
+    if (!prodSearch.trim()) return true;
+    const q = prodSearch.toLowerCase();
+    return (
+      p.name.toLowerCase().includes(q) ||
+      p.sku.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredOrders =
+    orderFilter === 'all' ? orders : orders.filter((o) => o.paymentStatus === orderFilter);
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6 mb-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#C8102E] mb-1">
+            Showroom Operations Console
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+            Admin Dashboard
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={syncingCatalog}
+            onClick={handleSyncMigratedProductsToFirestore}
+            className="px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#C8102E] disabled:opacity-50"
+          >
+            {syncingCatalog ? 'Syncing...' : 'Sync 111 Migrated Products to DB'}
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadBackup}
+            className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 bg-white text-xs font-semibold rounded-lg hover:border-slate-900"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Backup</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Admin Nav Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-6">
+        {[
+          { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+          { id: 'products', label: `Products (${products.length})`, icon: Package },
+          { id: 'orders', label: `Orders (${orders.length})`, icon: ShoppingCart },
+          { id: 'payments', label: `Payments & Credably (${transactions.length})`, icon: CreditCard },
+          { id: 'paysmallsmall', label: `PaySmallSmall (${plans.length})`, icon: CalendarClock },
+          { id: 'customers', label: `Customers (${customers.length})`, icon: Users },
+          { id: 'settings', label: 'Banners & Settings', icon: Settings },
+        ].map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id as typeof tab)}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              tab === id
+                ? 'bg-[#C8102E] text-white'
+                : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-900'
+            }`}
+          >
+            <Icon className="w-4 h-4" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+
+      {loading && <p className="text-xs text-slate-500 mb-4">Refreshing dashboard data...</p>}
+
+      {/* ANALYTICS TAB */}
+      {tab === 'analytics' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5">
+              <p className="text-xs text-slate-500 mb-1">Verified Revenue</p>
+              <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+                {formatNaira(metrics.revenue)}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5">
+              <p className="text-xs text-slate-500 mb-1">Pending Payments</p>
+              <p className="font-display text-2xl font-bold text-[#C8102E] tabular-nums">
+                {metrics.pendingOrders}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5">
+              <p className="text-xs text-slate-500 mb-1">PaySmallSmall Receivables</p>
+              <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+                {formatNaira(metrics.pssOutstanding)}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5">
+              <p className="text-xs text-slate-500 mb-1">Out-of-Stock SKUs</p>
+              <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+                {metrics.outOfStock} / {products.length}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-6">
+            <h2 className="font-display text-lg font-bold text-slate-900 mb-4">
+              Category Inventory Breakdown
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {categories.map((c) => {
+                const count = products.filter((p) => p.categorySlug === c.slug).length;
+                return (
+                  <div key={c.slug} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <p className="text-xs font-semibold text-slate-900 truncate">{c.name}</p>
+                    <p className="text-lg font-bold text-slate-800 tabular-nums mt-0.5">{count}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PRODUCTS TAB */}
+      {tab === 'products' && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={prodSearch}
+                onChange={(e) => setProdSearch(e.target.value)}
+                placeholder="Search SKU, name, category..."
+                className="pl-9 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg w-72"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setEditingProduct({
+                  id: `prod_${Date.now()}`,
+                  name: '',
+                  slug: `product-${Date.now()}`,
+                  sku: `HTC-${Date.now().toString().slice(-5)}`,
+                  price: 0,
+                  regularPrice: 0,
+                  onSale: false,
+                  category: categories[0]?.name || 'Refrigerator',
+                  categorySlug: categories[0]?.slug || 'refrigerator',
+                  categories: [categories[0]?.name || 'Refrigerator'],
+                  shortDescription: '',
+                  description: '',
+                  specifications: [],
+                  images: [],
+                  inStock: true,
+                  stockQuantity: 10,
+                  featured: false,
+                  bestSeller: false,
+                  latestArrival: true,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#C8102E] text-white text-xs font-semibold rounded-lg"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Product</span>
+            </button>
+          </div>
+
+          {editingProduct && (
+            <form
+              onSubmit={handleSaveProduct}
+              className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4"
+            >
+              <h3 className="font-display text-lg font-bold text-slate-900">
+                Edit Product: {editingProduct.name || 'New Appliance'}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <input
+                  type="text"
+                  required
+                  placeholder="Product Name"
+                  value={editingProduct.name}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                  className="sm:col-span-2 px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="SKU"
+                  value={editingProduct.sku}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value })}
+                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+                <input
+                  type="number"
+                  required
+                  placeholder="Selling Price (NGN)"
+                  value={editingProduct.price}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, price: Number(e.target.value) })
+                  }
+                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+                <input
+                  type="number"
+                  placeholder="Regular Price (NGN)"
+                  value={editingProduct.regularPrice}
+                  onChange={(e) =>
+                    setEditingProduct({
+                      ...editingProduct,
+                      regularPrice: Number(e.target.value),
+                    })
+                  }
+                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+                <input
+                  type="number"
+                  placeholder="Stock Quantity"
+                  value={editingProduct.stockQuantity}
+                  onChange={(e) =>
+                    setEditingProduct({
+                      ...editingProduct,
+                      stockQuantity: Number(e.target.value),
+                      inStock: Number(e.target.value) > 0,
+                    })
+                  }
+                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingProduct.inStock}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, inStock: e.target.checked })
+                    }
+                  />
+                  In Stock
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingProduct.featured}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, featured: e.target.checked })
+                    }
+                  />
+                  Featured
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingProduct.bestSeller}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, bestSeller: e.target.checked })
+                    }
+                  />
+                  Best Seller
+                </label>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 rounded-lg cursor-pointer font-semibold">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload Image</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadImage(f);
+                    }}
+                  />
+                </label>
+              </div>
+
+              <textarea
+                rows={3}
+                placeholder="Product Description"
+                value={editingProduct.description}
+                onChange={(e) =>
+                  setEditingProduct({ ...editingProduct, description: e.target.value })
+                }
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+              />
+
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-[#C8102E] text-white text-xs font-semibold rounded-lg"
+                >
+                  Save Product
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingProduct(null)}
+                  className="px-4 py-2 border border-slate-200 text-xs font-semibold rounded-lg"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div className="overflow-x-auto max-h-[520px]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
+                  <tr>
+                    <th className="py-3 px-4 font-semibold">Product</th>
+                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold">Price</th>
+                    <th className="py-3 px-4 font-semibold">Stock</th>
+                    <th className="py-3 px-4 font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredProducts.slice(0, 60).map((p) => (
+                    <tr key={p.id}>
+                      <td className="py-3 px-4 font-semibold text-slate-900 max-w-xs truncate">
+                        {p.name}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{p.category}</td>
+                      <td className="py-3 px-4 font-bold tabular-nums">{formatNaira(p.price)}</td>
+                      <td className="py-3 px-4 tabular-nums">
+                        {p.inStock ? `${p.stockQuantity} in stock` : 'Out of stock'}
+                      </td>
+                      <td className="py-3 px-4 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingProduct(p)}
+                          className="text-[#C8102E] font-semibold hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await deleteDoc(doc(db, 'products', p.id));
+                            await reloadCatalog();
+                            showToast('Removed from Firestore');
+                          }}
+                          className="text-slate-400 hover:text-rose-700"
+                          aria-label="Delete product"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+            <h3 className="font-display text-base font-bold text-slate-900">Bulk Product Import (JSON)</h3>
+            <textarea
+              rows={3}
+              value={bulkJson}
+              onChange={(e) => setBulkJson(e.target.value)}
+              placeholder='[{"name":"Haier HTF-250","price":495000,"category":"Inverter Deep Freezer","stockQuantity":10}]'
+              className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg"
+            />
+            <button
+              type="button"
+              onClick={handleBulkImport}
+              className="px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg"
+            >
+              Run Bulk Import
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ORDERS TAB */}
+      {tab === 'orders' && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            {['all', 'pending', 'awaiting_verification', 'partial', 'paid'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setOrderFilter(st)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${
+                  orderFilter === st
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white border border-slate-200 text-slate-600'
+                }`}
+              >
+                {st.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+
+          {filteredOrders.map((ord) => (
+            <div key={ord.id} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-display font-bold text-slate-900">
+                    #{ord.orderNumber} · {ord.customerName} ({ord.customerPhone})
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {ord.deliveryAddress}, {ord.city}, {ord.state} · Ref: {ord.paymentReference || 'N/A'}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold text-slate-900 tabular-nums">{formatNaira(ord.total)}</p>
+                  <p className="text-xs text-slate-500 capitalize">
+                    {ord.paymentMethod.replace('_', ' ')} · {ord.paymentStatus.replace('_', ' ')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                {ord.paymentStatus !== 'paid' && ord.paymentMethod !== 'paysmallsmall' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleUpdateOrder(ord, {
+                        paymentStatus: 'paid',
+                        orderStatus: 'confirmed',
+                        deliveryReleaseBlocked: false,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 text-white text-xs font-semibold rounded-lg"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Verify Payment & Unlock Release
+                  </button>
+                )}
+                {(['confirmed', 'processing', 'dispatched', 'delivered'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    disabled={ord.deliveryReleaseBlocked && (st === 'dispatched' || st === 'delivered')}
+                    onClick={() => handleUpdateOrder(ord, { orderStatus: st })}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg capitalize border ${
+                      ord.orderStatus === st
+                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                        : 'bg-white text-slate-700 border-slate-200 disabled:opacity-40'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* PAYMENTS & CREDABLY TAB */}
+      {tab === 'payments' && (
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>
+                  <th className="py-3 px-4 font-semibold">Reference</th>
+                  <th className="py-3 px-4 font-semibold">Customer</th>
+                  <th className="py-3 px-4 font-semibold">Gateway</th>
+                  <th className="py-3 px-4 font-semibold">Amount</th>
+                  <th className="py-3 px-4 font-semibold">Status</th>
+                  <th className="py-3 px-4 font-semibold">Server Verified</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {transactions.map((tx) => (
+                  <tr key={tx.id}>
+                    <td className="py-3 px-4 font-mono">{tx.reference}</td>
+                    <td className="py-3 px-4">{tx.customerEmail}</td>
+                    <td className="py-3 px-4 capitalize font-semibold">
+                      {tx.gateway.replace('_', ' ')}
+                    </td>
+                    <td className="py-3 px-4 font-bold tabular-nums">{formatNaira(tx.amount)}</td>
+                    <td className="py-3 px-4 capitalize">{tx.status}</td>
+                    <td className="py-3 px-4">{tx.verifiedByServer ? 'Yes' : 'Pending'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* PAYSMALLSMALL ADMIN TAB */}
+      {tab === 'paysmallsmall' && (
+        <div className="space-y-4">
+          {plans.map((pl) => (
+            <div key={pl.id} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-display font-bold text-slate-900">
+                    Order #{pl.orderNumber} · {pl.customerName}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {pl.customerEmail} · Schedule: {pl.schedule} · Paid: {formatNaira(pl.amountPaid)} /{' '}
+                    {formatNaira(pl.totalAmount)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-slate-500">Outstanding Balance</p>
+                  <p className="text-lg font-bold text-[#C8102E] tabular-nums">
+                    {formatNaira(pl.outstandingBalance)}
+                  </p>
+                </div>
+              </div>
+              {pl.outstandingBalance > 0 && (
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleApprovePaySmallSmallPayment(
+                        pl,
+                        pl.amountPaid === 0 ? pl.initialDeposit : pl.instalmentAmount
+                      )
+                    }
+                    className="px-3.5 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg"
+                  >
+                    Record Verified Instalment (
+                    {formatNaira(
+                      pl.amountPaid === 0 ? pl.initialDeposit : pl.instalmentAmount
+                    )}
+                    )
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApprovePaySmallSmallPayment(pl, pl.outstandingBalance)}
+                    className="px-3.5 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg"
+                  >
+                    Mark 100% Paid & Unlock Release
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* CUSTOMERS TAB */}
+      {tab === 'customers' && (
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className="py-3 px-4 font-semibold">Name</th>
+                <th className="py-3 px-4 font-semibold">Email</th>
+                <th className="py-3 px-4 font-semibold">Phone</th>
+                <th className="py-3 px-4 font-semibold">Role</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {customers.map((c) => (
+                <tr key={c.uid}>
+                  <td className="py-3 px-4 font-semibold text-slate-900">{c.name}</td>
+                  <td className="py-3 px-4">{c.email}</td>
+                  <td className="py-3 px-4">{c.phone || '—'}</td>
+                  <td className="py-3 px-4 capitalize">{c.role}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* SETTINGS & BANNERS TAB */}
+      {tab === 'settings' && (
+        <form
+          onSubmit={handleSaveSettings}
+          className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 max-w-3xl"
+        >
+          <h2 className="font-display text-lg font-bold text-slate-900">
+            Showroom Settings, WhatsApp, Delivery Charges & Banners
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                WhatsApp Number (international format)
+              </label>
+              <input
+                type="text"
+                value={settingsForm.whatsappNumber}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, whatsappNumber: e.target.value })
+                }
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Support Email
+              </label>
+              <input
+                type="email"
+                value={settingsForm.supportEmail}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, supportEmail: e.target.value })
+                }
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Showroom Physical Address
+            </label>
+            <input
+              type="text"
+              value={settingsForm.showroomAddress}
+              onChange={(e) =>
+                setSettingsForm({ ...settingsForm, showroomAddress: e.target.value })
+              }
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+            />
+          </div>
+
+          <div>
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
+              Delivery Zones & Fees (NGN)
+            </h3>
+            <div className="space-y-2">
+              {settingsForm.deliveryZones.map((zone, idx) => (
+                <div key={zone.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={zone.label}
+                    onChange={(e) => {
+                      const next = [...settingsForm.deliveryZones];
+                      next[idx] = { ...zone, label: e.target.value };
+                      setSettingsForm({ ...settingsForm, deliveryZones: next });
+                    }}
+                    className="sm:col-span-2 px-3 py-2 text-xs border border-slate-200 rounded-lg"
+                  />
+                  <input
+                    type="number"
+                    value={zone.fee}
+                    onChange={(e) => {
+                      const next = [...settingsForm.deliveryZones];
+                      next[idx] = { ...zone, fee: Number(e.target.value) };
+                      setSettingsForm({ ...settingsForm, deliveryZones: next });
+                    }}
+                    className="px-3 py-2 text-xs border border-slate-200 rounded-lg tabular-nums"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
+              Corporate Bank Transfer Account
+            </h3>
+            {settingsForm.bankAccounts.map((acct, idx) => (
+              <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  placeholder="Bank Name"
+                  value={acct.bankName}
+                  onChange={(e) => {
+                    const next = [...settingsForm.bankAccounts];
+                    next[idx] = { ...acct, bankName: e.target.value };
+                    setSettingsForm({ ...settingsForm, bankAccounts: next });
+                  }}
+                  className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Account Name"
+                  value={acct.accountName}
+                  onChange={(e) => {
+                    const next = [...settingsForm.bankAccounts];
+                    next[idx] = { ...acct, accountName: e.target.value };
+                    setSettingsForm({ ...settingsForm, bankAccounts: next });
+                  }}
+                  className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Account Number"
+                  value={acct.accountNumber}
+                  onChange={(e) => {
+                    const next = [...settingsForm.bankAccounts];
+                    next[idx] = { ...acct, accountNumber: e.target.value };
+                    setSettingsForm({ ...settingsForm, bankAccounts: next });
+                  }}
+                  className="px-3 py-2 text-xs border border-slate-200 rounded-lg font-mono"
+                />
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            className="px-6 py-3 bg-[#C8102E] text-white text-sm font-semibold rounded-xl hover:bg-[#a60d26]"
+          >
+            Save Store Settings
+          </button>
+        </form>
+      )}
+    </main>
+  );
+}

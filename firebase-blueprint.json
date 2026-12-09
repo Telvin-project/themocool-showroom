@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Haier Thermocool product migrated from WooCommerce or created by Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "wcId": { "type": "number" },
+        "name": { "type": "string", "maxLength": 300 },
+        "slug": { "type": "string", "maxLength": 300 },
+        "sku": { "type": "string", "maxLength": 100 },
+        "price": { "type": "number" },
+        "regularPrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "onSale": { "type": "boolean" },
+        "category": { "type": "string", "maxLength": 120 },
+        "categorySlug": { "type": "string", "maxLength": 120 },
+        "shortDescription": { "type": "string", "maxLength": 2000 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "specifications": { "type": "array" },
+        "images": { "type": "array" },
+        "inStock": { "type": "boolean" },
+        "stockQuantity": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "bestSeller": { "type": "boolean" },
+        "latestArrival": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "price", "category", "inStock", "stockQuantity"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer or administrator profile containing PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 150 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Address": {
+      "title": "Address",
+      "description": "Saved customer delivery address in Nigeria.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 80 },
+        "recipientName": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "street": { "type": "string", "maxLength": 300 },
+        "city": { "type": "string", "maxLength": 100 },
+        "lga": { "type": "string", "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 100 },
+        "instructions": { "type": "string", "maxLength": 500 },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "recipientName", "phone", "street", "city", "lga", "state", "createdAt", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Customer saved wishlist item.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "maxLength": 300 },
+        "price": { "type": "number" },
+        "image": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productName", "price", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "E-commerce order with delivery details and payment verification state.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 150 },
+        "customerEmail": { "type": "string", "maxLength": 200 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "deliveryAddress": { "type": "string", "maxLength": 400 },
+        "state": { "type": "string", "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 100 },
+        "lga": { "type": "string", "maxLength": 100 },
+        "deliveryInstructions": { "type": "string", "maxLength": 500 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["paystack", "bank_transfer", "credably", "paysmallsmall"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "awaiting_verification", "partial", "paid", "failed", "refunded"] },
+        "orderStatus": { "type": "string", "enum": ["pending", "confirmed", "processing", "dispatched", "delivered", "cancelled"] },
+        "paymentReference": { "type": "string", "maxLength": 150 },
+        "deliveryReleaseBlocked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "customerName", "customerEmail", "customerPhone", "deliveryAddress", "state", "city", "lga", "items", "subtotal", "deliveryFee", "total", "paymentMethod", "paymentStatus", "orderStatus", "deliveryReleaseBlocked", "createdAt", "updatedAt"]
+    },
+    "PaySmallSmallPlan": {
+      "title": "PaySmallSmallPlan",
+      "description": "Instalment plan requiring >= 30% initial deposit and blocking release until 100% paid.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 150 },
+        "customerEmail": { "type": "string", "maxLength": 200 },
+        "totalAmount": { "type": "number" },
+        "initialDeposit": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "outstandingBalance": { "type": "number" },
+        "schedule": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "instalmentCount": { "type": "number" },
+        "instalmentAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending_deposit", "active", "completed", "cancelled"] },
+        "releaseEligible": { "type": "boolean" },
+        "nextDueDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "orderNumber", "userId", "customerName", "customerEmail", "totalAmount", "initialDeposit", "amountPaid", "outstandingBalance", "schedule", "status", "releaseEligible", "createdAt", "updatedAt"]
+    },
+    "InstalmentPayment": {
+      "title": "InstalmentPayment",
+      "description": "Individual PaySmallSmall deposit or subsequent instalment payment record.",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "number" },
+        "gateway": { "type": "string", "enum": ["paystack", "bank_transfer"] },
+        "reference": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["planId", "userId", "amount", "gateway", "reference", "status", "createdAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Server-verified payment transaction record across Paystack, Bank Transfer, Credably, and PaySmallSmall.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerEmail": { "type": "string", "maxLength": 200 },
+        "gateway": { "type": "string", "enum": ["paystack", "bank_transfer", "credably", "paysmallsmall"] },
+        "reference": { "type": "string", "maxLength": 150 },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "verified", "failed"] },
+        "verifiedByServer": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "userId", "customerEmail", "gateway", "reference", "amount", "status", "verifiedByServer", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Configurable store settings managed by administrators.",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "whatsappMessage": { "type": "string", "maxLength": 500 },
+        "showroomAddress": { "type": "string", "maxLength": 300 },
+        "supportEmail": { "type": "string", "maxLength": 200 },
+        "supportPhones": { "type": "array" },
+        "deliveryZones": { "type": "array" },
+        "banners": { "type": "array" },
+        "featuredProductIds": { "type": "array" },
+        "bankAccounts": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["whatsappNumber", "showroomAddress", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable product catalog managed by administrators."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profiles accessible only to the owner or an admin."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/Address" },
+      "description": "Customer saved delivery addresses."
+    },
+    "/users/{userId}/wishlist/{productId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "Customer wishlist items."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with strict ownership and anti-tamper state enforcement."
+    },
+    "/paySmallSmallPlans/{planId}": {
+      "schema": { "$ref": "#/entities/PaySmallSmallPlan" },
+      "description": "Customer PaySmallSmall instalment plans (minimum 30% deposit, locked until 100% paid)."
+    },
+    "/paySmallSmallPlans/{planId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/InstalmentPayment" },
+      "description": "Instalment payment history subcollection gated by parent plan."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Payment gateway transaction audit records."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public storefront settings editable only by administrators."
+    }
+  }
+}

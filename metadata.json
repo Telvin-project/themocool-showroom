@@ -1,0 +1,6 @@
+{
+  "name": "Thermocool Showroom Abuja",
+  "description": "Authorized Haier Thermocool Showroom in Abuja. Shop genuine refrigerators, inverter deep freezers, air conditioners, generators, gas cookers, and washing machines with Paystack, Bank Transfer, Credably Buy Now Pay Later, and PaySmallSmall instalments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
