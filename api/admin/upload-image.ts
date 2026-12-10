@@ -8,11 +8,12 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
+
+// The Firebase project ID is public configuration, not a credential.
+const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'thermocool-showroom-abuj-6ba1f';
+if (!getApps().length) initializeApp({ projectId: FIREBASE_PROJECT_ID });
 
 export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
-
-if (!getApps().length) initializeApp({ projectId: firebaseConfig.projectId });
 
 const ADMIN_EMAIL = 'edushineschineduokonkwo@gmail.com';
 
@@ -36,9 +37,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+    const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     if (!token) return res.status(401).json({ error: 'Sign in as an administrator before uploading.' });
+
     const decoded = await getAuth().verifyIdToken(token);
     if ((decoded.email || '').toLowerCase() !== ADMIN_EMAIL) {
       return res.status(403).json({ error: 'Administrator privileges required.' });
@@ -55,7 +57,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const contentType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
     const body = Buffer.from(match[2], 'base64');
     if (!body.length || body.length > 5 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Each image must be no more than 5 MB.' });
+      return res.status(400).json({ error: 'Each optimized image must be no more than 5 MB.' });
     }
 
     const accountId = process.env.R2_ACCOUNT_ID;
@@ -64,22 +66,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const bucket = process.env.R2_BUCKET_NAME || 'thermocool-showroom-products';
     const endpoint = (process.env.R2_ENDPOINT || (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : '')).replace(/\/$/, '');
     const publicBase = (process.env.R2_PUBLIC_URL || '').replace(/\/$/, '');
+
     if (!accountId || !accessKeyId || !secretAccessKey || !endpoint || !publicBase) {
-      return res.status(503).json({ error: 'Cloudflare R2 is not fully configured. Check the six R2 environment variables in Vercel.' });
+      return res.status(503).json({ error: 'Cloudflare R2 is not fully configured. Check R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_ENDPOINT, R2_PUBLIC_URL, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY in Vercel Production.' });
+    }
+
+    let endpointUrl: URL;
+    try {
+      endpointUrl = new URL(endpoint);
+      if (endpointUrl.protocol !== 'https:') throw new Error('HTTPS required');
+    } catch {
+      return res.status(503).json({ error: 'R2_ENDPOINT must be the HTTPS S3 API endpoint for your Cloudflare account.' });
     }
 
     const baseName = path.basename(filename, path.extname(filename)).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60) || 'product';
     const key = `products/${Date.now()}_${crypto.randomBytes(5).toString('hex')}_${baseName}.${ext}`;
-    const host = new URL(endpoint).host;
     const canonicalUri = `/${encodePath(bucket)}/${encodePath(key)}`;
-    const amzDate = new Date().toISOString().replace(/[:-]|\\.\\d{3}/g, '');
+    const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
     const dateStamp = amzDate.slice(0, 8);
     const payloadHash = sha256(body);
-    const canonicalHeaders = `content-type:${contentType}\\nhost:${host}\\nx-amz-content-sha256:${payloadHash}\\nx-amz-date:${amzDate}\\n`;
     const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
-    const canonicalRequest = ['PUT', canonicalUri, '', canonicalHeaders, signedHeaders, payloadHash].join('\\n');
+    const canonicalHeaders =
+      `content-type:${contentType}\n` +
+      `host:${endpointUrl.host}\n` +
+      `x-amz-content-sha256:${payloadHash}\n` +
+      `x-amz-date:${amzDate}\n`;
+    const canonicalRequest = ['PUT', canonicalUri, '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
     const scope = `${dateStamp}/auto/s3/aws4_request`;
-    const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonicalRequest)].join('\\n');
+    const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonicalRequest)].join('\n');
     const dateKey = hmac(`AWS4${secretAccessKey}`, dateStamp);
     const regionKey = hmac(dateKey, 'auto');
     const serviceKey = hmac(regionKey, 's3');
@@ -97,16 +111,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       },
       body,
     });
+
     if (!upload.ok) {
       const detail = await upload.text().catch(() => '');
-      console.error('R2 upload failed:', upload.status, detail.slice(0, 400));
-      return res.status(502).json({ error: `Cloudflare rejected the image upload (HTTP ${upload.status}). Check the R2 token permissions for this bucket.` });
+      console.error('R2 upload failed:', upload.status, detail.slice(0, 500));
+      return res.status(502).json({ error: `Cloudflare R2 rejected the upload (HTTP ${upload.status}). Check that the R2 token has Object Read & Write permission for the selected bucket.` });
     }
 
-    const url = `${publicBase}/${key.split('/').map(encodeURIComponent).join('/')}`;
-    return res.status(200).json({ url, key, storage: 'cloudflare-r2' });
+    return res.status(200).json({
+      url: `${publicBase}/${key.split('/').map(encodeURIComponent).join('/')}`,
+      key,
+      storage: 'cloudflare-r2',
+    });
   } catch (error) {
     console.error('Admin image upload API error:', error);
-    return res.status(500).json({ error: 'Image upload service failed. Check the deployment logs for details.' });
+    const message = error instanceof Error ? error.message : 'Unknown upload error';
+    return res.status(500).json({ error: `Image upload service failed: ${message.slice(0, 180)}` });
   }
 }
