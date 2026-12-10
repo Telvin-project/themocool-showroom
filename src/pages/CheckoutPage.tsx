@@ -81,7 +81,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
   }, [profile, user]);
 
   useEffect(() => {
-    if (!user || !user.emailVerified) return;
+    if (!user) return;
     getDocs(query(collection(db, `users/${user.uid}/addresses`), limit(10)))
       .then((snap) => {
         const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SavedAddress, 'id'>) }));
@@ -178,10 +178,6 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
 
     if (!user) {
       onOpenAuthModal();
-      return;
-    }
-    if (!user.emailVerified) {
-      setErrorMsg('Please verify your email address (or sign in with Google) before placing an order.');
       return;
     }
     if (cart.length === 0) {
