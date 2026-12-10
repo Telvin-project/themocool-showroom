@@ -325,7 +325,7 @@ export function AdminDashboard() {
           <Lock className="w-10 h-10 text-[#004A99] mx-auto" />
           <h1 className="font-display text-xl font-bold text-slate-900">Administrator Access Only</h1>
           <p className="text-sm text-slate-600">
-            Sign in with the verified administrator Google account to manage inventory, orders, Credably & Paystack transactions, PaySmallSmall plans, and showroom settings.
+            Sign in with the authorized administrator email and password to manage inventory, orders, Paystack and bank-transfer payments, PaySmallSmall plans, and showroom settings.
           </p>
         </div>
       </main>
