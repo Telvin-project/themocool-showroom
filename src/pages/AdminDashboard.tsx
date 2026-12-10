@@ -152,35 +152,62 @@ export function AdminDashboard() {
     }
   };
 
-  const handleUploadImage = async (file: File) => {
+  const handleUploadImages = async (files: FileList | File[]) => {
     if (!editingProduct) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const token = await getIdToken();
+    const selected = Array.from(files);
+    const remaining = Math.max(0, 3 - editingProduct.images.length);
+    if (!selected.length) return;
+    if (selected.length > remaining) {
+      showToast(`You can add up to 3 images per product. You can add ${remaining} more.`);
+      return;
+    }
+    const allowed = selected.filter((file) => {
+      const validType = ['image/png', 'image/jpeg', 'image/webp'].includes(file.type);
+      if (!validType || file.size > 5 * 1024 * 1024) {
+        showToast(`${file.name}: choose PNG, JPG or WebP images up to 5 MB each.`);
+        return false;
+      }
+      return true;
+    });
+    if (!allowed.length) return;
+
+    try {
+      const token = await getIdToken();
+      const uploaded: string[] = [];
+      for (const file of allowed) {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
+          reader.readAsDataURL(file);
+        });
         const resp = await fetch('/api/admin/upload-image', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({
-            filename: file.name,
-            dataUrl: String(reader.result),
-          }),
+          body: JSON.stringify({ filename: file.name, dataUrl }),
         });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || 'Upload failed');
-        setEditingProduct({
-          ...editingProduct,
-          images: [data.url, ...editingProduct.images],
-        });
-        showToast('Image uploaded and attached.');
-      } catch (err: unknown) {
-        showToast(err instanceof Error ? err.message : 'Image upload error');
+        const raw = await resp.text();
+        let data: { url?: string; error?: string };
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          throw new Error(`Image upload endpoint returned an invalid response (HTTP ${resp.status}). The server route may not be deployed correctly.`);
+        }
+        if (!resp.ok) throw new Error(data.error || `Upload failed (HTTP ${resp.status}).`);
+        if (!data.url) throw new Error('Upload completed without returning an image URL.');
+        uploaded.push(data.url);
       }
-    };
-    reader.readAsDataURL(file);
+      setEditingProduct((current) => current ? {
+        ...current,
+        images: [...current.images, ...uploaded].slice(0, 3),
+      } : current);
+      showToast(`${uploaded.length} product image${uploaded.length === 1 ? '' : 's'} uploaded to Cloudflare.`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Image upload error');
+    }
   };
 
   const handleBulkImport = async () => {
@@ -597,13 +624,14 @@ export function AdminDashboard() {
                   </div>
                   <label className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 border border-dashed border-slate-300 rounded-xl bg-slate-50 cursor-pointer hover:border-[#004A99]">
                     <span className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#004A99] text-white text-sm font-semibold rounded-lg">
-                      <Upload className="w-4 h-4" /> Upload product image
+                      <Upload className="w-4 h-4" /> Upload product images
                     </span>
-                    <span className="text-xs text-slate-500">PNG, JPG or WebP · Maximum 5 MB per image</span>
-                    <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
+                    <span className="text-xs text-slate-500">Select up to 3 photos · PNG, JPG or WebP · Maximum 5 MB each</span>
+                    <input type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only"
+                      disabled={editingProduct.images.length >= 3}
                       onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleUploadImage(file);
+                        const files = e.currentTarget.files;
+                        if (files?.length) handleUploadImages(files);
                         e.currentTarget.value = '';
                       }} />
                   </label>
