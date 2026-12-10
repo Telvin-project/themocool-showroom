@@ -1,6 +1,6 @@
 import { SiteSettings } from '../types';
 
-export const ADMIN_BOOTSTRAP_EMAIL = 'usitakatelvin@gmail.com';
+export const ADMIN_BOOTSTRAP_EMAIL = 'edushineschineduokonkwo@gmail.com';
 
 export const NIGERIA_STATES = [
   'FCT Abuja',
