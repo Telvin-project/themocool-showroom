@@ -238,7 +238,7 @@ export function Navbar({ route, navigate, onOpenAuthModal }: NavbarProps) {
             >
               My Account & Orders
             </button>
-            {isAdmin && (
+            {user && isAdmin && (
               <button
                 type="button"
                 onClick={() => {
