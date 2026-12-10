@@ -92,8 +92,7 @@ async function requireAuth(req: AuthRequest, res: Response, next: NextFunction) 
 
 function requireAdmin(req: AuthRequest, res: Response, next: NextFunction) {
   const email = req.user?.email?.toLowerCase();
-  const verified = req.user?.email_verified;
-  if (!verified || email !== 'usitakatelvin@gmail.com') {
+  if (email !== 'edushineschineduokonkwo@gmail.com') {
     return res.status(403).json({ error: 'Administrator privileges required.' });
   }
   next();
