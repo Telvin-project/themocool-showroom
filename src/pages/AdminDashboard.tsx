@@ -655,7 +655,7 @@ export function AdminDashboard() {
                       { key: 'inStock', label: 'Available for purchase', help: 'Customers can order this product.' },
                       { key: 'featured', label: 'Featured product', help: 'Show in the featured section.' },
                       { key: 'bestSeller', label: 'Best seller', help: 'Mark as a popular product.' },
-                    ].map(({ key, label, help }) => (
+                    ] as const).map(({ key, label, help }) => (
                       <label key={key} className="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer">
                         <input type="checkbox" checked={Boolean(editingProduct[key])}
                           onChange={(e) => setEditingProduct({ ...editingProduct, [key]: e.target.checked })}
