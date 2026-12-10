@@ -6,7 +6,6 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
-  sendEmailVerification,
   updateProfile,
   signOut,
 } from 'firebase/auth';
@@ -60,7 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: firebaseUser.email || '',
           role: existingRole,
         };
-        if (firebaseUser.emailVerified) {
+        {
           await setDoc(userRef, {
             ...newProfile,
             createdAt: serverTimestamp(),
@@ -68,11 +67,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
         }
         setProfile(newProfile);
-        setIsAdmin(existingRole === 'admin' && firebaseUser.emailVerified);
+        setIsAdmin(existingRole === 'admin');
       } else {
         const data = snap.data() as UserProfile;
         const resolvedAdmin =
-          firebaseUser.emailVerified &&
           (data.role === 'admin' ||
             existingRole === 'admin' ||
             firebaseUser.email?.toLowerCase() === ADMIN_BOOTSTRAP_EMAIL);
@@ -118,10 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const registerEmail = async (name: string, email: string, password: string, phone?: string) => {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: name });
-    if (!cred.user.emailVerified) {
-      await sendEmailVerification(cred.user);
-    }
-    if (phone && cred.user.emailVerified) {
+    if (phone) {
       await setDoc(
         doc(db, 'users', cred.user.uid),
         {
