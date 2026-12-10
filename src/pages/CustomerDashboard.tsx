@@ -95,7 +95,7 @@ export function CustomerDashboard({
   }, [profile]);
 
   const loadCustomerData = async () => {
-    if (!user || !user.emailVerified) return;
+    if (!user) return;
     setLoading(true);
     try {
       const [ordSnap, planSnap, txSnap, addrSnap] = await Promise.all([
