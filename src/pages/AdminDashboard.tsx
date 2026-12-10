@@ -161,6 +161,7 @@ export function AdminDashboard() {
       showToast(`You can add up to 3 images per product. You can add ${remaining} more.`);
       return;
     }
+
     const allowed = selected.filter((file) => {
       const validType = ['image/png', 'image/jpeg', 'image/webp'].includes(file.type);
       if (!validType || file.size > 5 * 1024 * 1024) {
@@ -171,30 +172,56 @@ export function AdminDashboard() {
     });
     if (!allowed.length) return;
 
+    const compressForUpload = async (file: File): Promise<{ dataUrl: string; filename: string }> => {
+      const bitmap = await createImageBitmap(file);
+      const maxDimension = 1600;
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) {
+        bitmap.close();
+        throw new Error('Your browser could not prepare this image. Please try another photo.');
+      }
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+
+      let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
+      if (!blob) {
+        blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.78));
+      }
+      if (!blob) throw new Error(`Could not optimize ${file.name}. Please try another image.`);
+
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
+        reader.readAsDataURL(blob);
+      });
+      const extension = blob.type === 'image/webp' ? 'webp' : 'jpg';
+      return { dataUrl, filename: file.name.replace(/\.[^.]+$/, '') + '.' + extension };
+    };
+
     try {
       const token = await getIdToken();
       const uploaded: string[] = [];
       for (const file of allowed) {
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ''));
-          reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
-          reader.readAsDataURL(file);
-        });
+        const prepared = await compressForUpload(file);
         const resp = await fetch('/api/admin/upload-image', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ filename: file.name, dataUrl }),
+          body: JSON.stringify(prepared),
         });
         const raw = await resp.text();
         let data: { url?: string; error?: string };
         try {
           data = JSON.parse(raw);
         } catch {
-          throw new Error(`Image upload endpoint returned an invalid response (HTTP ${resp.status}). The server route may not be deployed correctly.`);
+          throw new Error(`Image upload service returned a non-JSON response (HTTP ${resp.status}). Check the Vercel function deployment.`);
         }
         if (!resp.ok) throw new Error(data.error || `Upload failed (HTTP ${resp.status}).`);
         if (!data.url) throw new Error('Upload completed without returning an image URL.');
@@ -210,7 +237,7 @@ export function AdminDashboard() {
     }
   };
 
-  const handleBulkImport = async () => {
+    const handleBulkImport = async () => {
     try {
       const parsed = JSON.parse(bulkJson);
       if (!Array.isArray(parsed)) throw new Error('Bulk JSON must be an array of products.');
