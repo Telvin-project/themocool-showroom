@@ -197,7 +197,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
 
-    if (user && user.emailVerified) {
+    if (user) {
       const path = `users/${user.uid}/wishlist/${product.id}`;
       try {
         if (exists) {
