@@ -503,135 +503,179 @@ export function AdminDashboard() {
           {editingProduct && (
             <form
               onSubmit={handleSaveProduct}
-              className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4"
+              className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
             >
-              <h3 className="font-display text-lg font-bold text-slate-900">
-                Edit Product: {editingProduct.name || 'New Appliance'}
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <input
-                  type="text"
-                  required
-                  placeholder="Product Name"
-                  value={editingProduct.name}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
-                  className="sm:col-span-2 px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
-                <input
-                  type="text"
-                  required
-                  placeholder="SKU"
-                  value={editingProduct.sku}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value })}
-                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
-                <input
-                  type="number"
-                  required
-                  placeholder="Selling Price (NGN)"
-                  value={editingProduct.price}
-                  onChange={(e) =>
-                    setEditingProduct({ ...editingProduct, price: Number(e.target.value) })
-                  }
-                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
-                <input
-                  type="number"
-                  placeholder="Regular Price (NGN)"
-                  value={editingProduct.regularPrice}
-                  onChange={(e) =>
-                    setEditingProduct({
-                      ...editingProduct,
-                      regularPrice: Number(e.target.value),
-                    })
-                  }
-                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
-                <input
-                  type="number"
-                  placeholder="Stock Quantity"
-                  value={editingProduct.stockQuantity}
-                  onChange={(e) =>
-                    setEditingProduct({
-                      ...editingProduct,
-                      stockQuantity: Number(e.target.value),
-                      inStock: Number(e.target.value) > 0,
-                    })
-                  }
-                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
+              <div className="px-5 sm:px-7 py-5 border-b border-slate-100 bg-slate-50">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#004A99]">
+                  Inventory management
+                </p>
+                <h3 className="font-display text-xl font-bold text-slate-900 mt-1">
+                  {editingProduct.name ? 'Edit product' : 'Add a new product'}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  Enter the product details customers will see in the showroom.
+                </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 text-xs">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={editingProduct.inStock}
-                    onChange={(e) =>
-                      setEditingProduct({ ...editingProduct, inStock: e.target.checked })
-                    }
-                  />
-                  In Stock
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={editingProduct.featured}
-                    onChange={(e) =>
-                      setEditingProduct({ ...editingProduct, featured: e.target.checked })
-                    }
-                  />
-                  Featured
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={editingProduct.bestSeller}
-                    onChange={(e) =>
-                      setEditingProduct({ ...editingProduct, bestSeller: e.target.checked })
-                    }
-                  />
-                  Best Seller
-                </label>
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 rounded-lg cursor-pointer font-semibold">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload Image</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadImage(f);
-                    }}
-                  />
-                </label>
-              </div>
+              <div className="p-5 sm:p-7 space-y-7">
+                <section className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">Basic information</h4>
+                    <p className="text-xs text-slate-500 mt-1">Name, product code and category.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="product-name" className="block text-sm font-semibold text-slate-700 mb-1.5">Product name <span className="text-rose-600">*</span></label>
+                      <input id="product-name" type="text" required value={editingProduct.name}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                        placeholder="e.g. Haier Thermocool 250L Inverter Refrigerator"
+                        className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#004A99]" />
+                    </div>
+                    <div>
+                      <label htmlFor="product-sku" className="block text-sm font-semibold text-slate-700 mb-1.5">SKU / Product code <span className="text-rose-600">*</span></label>
+                      <input id="product-sku" type="text" required value={editingProduct.sku}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value })}
+                        placeholder="e.g. HTC-250INV"
+                        className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#004A99]" />
+                    </div>
+                    <div>
+                      <label htmlFor="product-category" className="block text-sm font-semibold text-slate-700 mb-1.5">Product category <span className="text-rose-600">*</span></label>
+                      <select id="product-category" required value={editingProduct.category}
+                        onChange={(e) => {
+                          const selected = categories.find((c) => c.name === e.target.value);
+                          setEditingProduct({
+                            ...editingProduct,
+                            category: e.target.value,
+                            categorySlug: selected?.slug || e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+                            categories: [e.target.value],
+                          });
+                        }}
+                        className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#004A99]">
+                        {categories.map((category) => <option key={category.slug} value={category.name}>{category.name}</option>)}
+                        {!categories.some((c) => c.name === editingProduct.category) && <option value={editingProduct.category}>{editingProduct.category}</option>}
+                      </select>
+                    </div>
+                  </div>
+                </section>
 
-              <textarea
-                rows={3}
-                placeholder="Product Description"
-                value={editingProduct.description}
-                onChange={(e) =>
-                  setEditingProduct({ ...editingProduct, description: e.target.value })
-                }
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-              />
+                <section className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">Pricing and inventory</h4>
+                    <p className="text-xs text-slate-500 mt-1">All prices are in Nigerian Naira (₦).</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label htmlFor="product-price" className="block text-sm font-semibold text-slate-700 mb-1.5">Selling price (₦) <span className="text-rose-600">*</span></label>
+                      <input id="product-price" type="number" min="0" step="1" required value={editingProduct.price}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
+                        placeholder="Enter selling price"
+                        className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#004A99]" />
+                    </div>
+                    <div>
+                      <label htmlFor="product-regular-price" className="block text-sm font-semibold text-slate-700 mb-1.5">Previous price (₦)</label>
+                      <input id="product-regular-price" type="number" min="0" step="1" value={editingProduct.regularPrice}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, regularPrice: Number(e.target.value), onSale: Number(e.target.value) > Number(editingProduct.price) })}
+                        placeholder="Optional"
+                        className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#004A99]" />
+                      <p className="text-[11px] text-slate-500 mt-1">Only enter this when showing a discount.</p>
+                    </div>
+                    <div>
+                      <label htmlFor="product-stock" className="block text-sm font-semibold text-slate-700 mb-1.5">Quantity in stock</label>
+                      <input id="product-stock" type="number" min="0" step="1" value={editingProduct.stockQuantity}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, stockQuantity: Number(e.target.value), inStock: Number(e.target.value) > 0 })}
+                        placeholder="e.g. 10"
+                        className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#004A99]" />
+                      <p className="text-[11px] text-slate-500 mt-1">Set to 0 when unavailable.</p>
+                    </div>
+                  </div>
+                </section>
 
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-[#004A99] text-white text-xs font-semibold rounded-lg"
-                >
-                  Save Product
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingProduct(null)}
-                  className="px-4 py-2 border border-slate-200 text-xs font-semibold rounded-lg"
-                >
-                  Cancel
-                </button>
+                <section className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">Product images</h4>
+                    <p className="text-xs text-slate-500 mt-1">Upload clear product photos. The first image is used as the main product image.</p>
+                  </div>
+                  <label className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 border border-dashed border-slate-300 rounded-xl bg-slate-50 cursor-pointer hover:border-[#004A99]">
+                    <span className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#004A99] text-white text-sm font-semibold rounded-lg">
+                      <Upload className="w-4 h-4" /> Upload product image
+                    </span>
+                    <span className="text-xs text-slate-500">PNG, JPG or WebP · Maximum 5 MB per image</span>
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleUploadImage(file);
+                        e.currentTarget.value = '';
+                      }} />
+                  </label>
+                  {editingProduct.images.length > 0 ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {editingProduct.images.map((url, index) => (
+                        <div key={url + index} className="relative border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                          <img src={url} alt={`Product image ${index + 1}`} className="w-full aspect-square object-contain p-2" />
+                          <div className="flex items-center justify-between gap-2 px-2 py-2 text-[11px]">
+                            <span className="font-semibold text-slate-600">{index === 0 ? 'Main image' : `Image ${index + 1}`}</span>
+                            <button type="button" onClick={() => setEditingProduct({ ...editingProduct, images: editingProduct.images.filter((_, imageIndex) => imageIndex !== index) })}
+                              className="text-rose-600 font-semibold">Remove</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-5 text-center border border-slate-200 rounded-xl text-sm text-slate-500">
+                      No product images added yet.
+                    </div>
+                  )}
+                </section>
+
+                <section className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">Product description</h4>
+                    <p className="text-xs text-slate-500 mt-1">A short summary and any additional product details.</p>
+                  </div>
+                  <div>
+                    <label htmlFor="product-short-description" className="block text-sm font-semibold text-slate-700 mb-1.5">Short description</label>
+                    <textarea id="product-short-description" rows={2} value={editingProduct.shortDescription || ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, shortDescription: e.target.value })}
+                      placeholder="A brief summary shown with the product."
+                      className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#004A99]" />
+                  </div>
+                  <div>
+                    <label htmlFor="product-description" className="block text-sm font-semibold text-slate-700 mb-1.5">Full description</label>
+                    <textarea id="product-description" rows={5} value={editingProduct.description}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                      placeholder="Describe the appliance, its features, capacity, model and warranty information."
+                      className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#004A99]" />
+                  </div>
+                </section>
+
+                <section className="space-y-3">
+                  <h4 className="text-sm font-bold text-slate-900">Storefront visibility</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                      { key: 'inStock', label: 'Available for purchase', help: 'Customers can order this product.' },
+                      { key: 'featured', label: 'Featured product', help: 'Show in the featured section.' },
+                      { key: 'bestSeller', label: 'Best seller', help: 'Mark as a popular product.' },
+                    ].map(({ key, label, help }) => (
+                      <label key={key} className="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer">
+                        <input type="checkbox" checked={Boolean(editingProduct[key])}
+                          onChange={(e) => setEditingProduct({ ...editingProduct, [key]: e.target.checked })}
+                          className="mt-0.5 h-4 w-4 accent-[#004A99]" />
+                        <span><span className="block text-sm font-semibold text-slate-800">{label}</span><span className="block text-xs text-slate-500 mt-0.5">{help}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+
+                <div className="flex flex-col-reverse sm:flex-row gap-3 pt-5 border-t border-slate-100">
+                  <button type="button" onClick={() => setEditingProduct(null)}
+                    className="px-5 py-3 border border-slate-200 text-sm font-semibold text-slate-700 rounded-xl hover:bg-slate-50">
+                    Cancel
+                  </button>
+                  <button type="submit"
+                    className="px-6 py-3 bg-[#004A99] text-white text-sm font-semibold rounded-xl hover:bg-[#003875]">
+                    Save product
+                  </button>
+                </div>
               </div>
             </form>
           )}
