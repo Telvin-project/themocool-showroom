@@ -309,9 +309,10 @@ service cloud.firestore {
             existing().userId == request.auth.uid
             && existing().orderStatus in ['pending', 'confirmed']
             && incoming().diff(existing()).affectedKeys().hasOnly(['paymentReference', 'verificationReceipt', 'paymentStatus', 'orderStatus', 'deliveryReleaseBlocked', 'updatedAt'])
-            && !(incoming().paymentStatus == 'paid' && incoming().paymentMethod == 'bank_transfer')
-            && (incoming().paymentStatus == 'paid' ? ('verificationReceipt' in incoming() && incoming().verificationReceipt.size() > 10) : true)
-            && (incoming().deliveryReleaseBlocked == false ? (incoming().paymentStatus == 'paid' && incoming().paymentMethod != 'bank_transfer' && ('verificationReceipt' in incoming() && incoming().verificationReceipt.size() > 10)) : true)
+            // Customers may submit references/receipts, but cannot mark orders paid
+            // or release goods. Trusted backend/admin verification updates payment state.
+            && incoming().paymentStatus != 'paid'
+            && incoming().deliveryReleaseBlocked == true
           )
         );
       allow delete: if isValidId(orderId) && isAdmin();
@@ -358,7 +359,7 @@ service cloud.firestore {
           && incoming().userId == request.auth.uid
           && incoming().createdAt == request.time
           && get(/databases/$(database)/documents/paySmallSmallPlans/$(planId)).data.userId == request.auth.uid
-          && (incoming().gateway == 'bank_transfer' ? incoming().status == 'pending' : incoming().status in ['pending', 'verified']);
+          && incoming().status == 'pending';
         allow update: if isValidId(planId) && isValidId(paymentId) && isAdmin()
           && isValidInstalmentPayment(incoming(), planId)
           && incoming().createdAt == existing().createdAt;
@@ -375,7 +376,10 @@ service cloud.firestore {
         && incoming().userId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && (incoming().gateway == 'bank_transfer' ? (incoming().status == 'pending' && incoming().verifiedByServer == false) : true);
+        // All customer-submitted transactions begin pending and unverified.
+        // Paystack webhooks and bank-transfer admin review update them via trusted backend.
+        && incoming().status == 'pending'
+        && incoming().verifiedByServer == false;
       allow update: if isValidId(txId)
         && isAdmin()
         && isValidTransaction(incoming())
