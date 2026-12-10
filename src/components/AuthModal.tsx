@@ -9,7 +9,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
-  const { signInGoogle, signInEmail, registerEmail, sendPasswordReset } = useAuth();
+  const { signInEmail, registerEmail, sendPasswordReset } = useAuth();
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -20,20 +20,6 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
   const [notice, setNotice] = useState<string | null>(null);
 
   if (!open) return null;
-
-  const handleGoogle = async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      await signInGoogle();
-      onClose();
-      onSuccess?.();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Google Sign-In failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +34,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
       } else if (mode === 'register') {
         await registerEmail(name.trim(), email.trim(), password, phone.trim());
         setNotice(
-          'Account created! Please check your email inbox to verify your email address before placing orders.'
+          'Account created successfully. You can now sign in and place orders.'
         );
       } else {
         await sendPasswordReset(email.trim());
@@ -58,7 +44,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
       const msg = err instanceof Error ? err.message : 'Authentication failed.';
       if (msg.includes('operation-not-allowed')) {
         setError(
-          'Email/Password sign-in is not yet enabled in Firebase Console -> Authentication -> Sign-in method. Please use Continue with Google or enable Email/Password in Firebase Console.'
+          'Email/Password sign-in is not enabled. Enable it in Firebase Console → Authentication → Sign-in method.'
         );
       } else {
         setError(msg);
@@ -93,20 +79,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           </h2>
         </div>
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={handleGoogle}
-          className="w-full py-3 px-4 bg-[#0F172A] text-white text-sm font-semibold rounded-xl hover:bg-slate-800 transition-colors mb-5 flex items-center justify-center gap-2.5"
-        >
-          <span>Continue with Google</span>
-        </button>
 
-        <div className="relative flex py-2 items-center mb-5">
-          <div className="flex-grow border-t border-slate-200" />
-          <span className="shrink mx-3 text-xs text-slate-400">or with email</span>
-          <div className="flex-grow border-t border-slate-200" />
-        </div>
 
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
