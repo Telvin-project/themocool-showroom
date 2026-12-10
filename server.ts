@@ -549,8 +549,70 @@ app.get('/api/payments/ledger/:reference', requireAuth, (req: AuthRequest, res: 
   return res.json({ found: true, entry });
 });
 
-// Admin image upload endpoint with strict path confinement
-app.post('/api/admin/upload-image', requireAuth, requireAdmin, (req: AuthRequest, res: Response) => {
+// Cloudflare R2 helpers (AWS Signature Version 4, no extra runtime dependency).
+function awsEncodePath(value: string): string {
+  return value.split('/').map((part) => encodeURIComponent(part).replace(/[!'()*]/g, (c) =>
+    `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+  )).join('/');
+}
+
+function hmac(key: Buffer | string, value: string): Buffer {
+  return crypto.createHmac('sha256', key).update(value, 'utf8').digest();
+}
+
+function sha256(value: Buffer | string): string {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+async function putObjectInR2(key: string, body: Buffer, contentType: string): Promise<void> {
+  const accountId = process.env.R2_ACCOUNT_ID;
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  const bucket = process.env.R2_BUCKET_NAME || 'thermocool-showroom-products';
+  const endpoint = (process.env.R2_ENDPOINT || (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : '')).replace(/\/$/, '');
+
+  if (!accountId || !accessKeyId || !secretAccessKey || !endpoint) {
+    throw new Error('Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME and R2_PUBLIC_URL in Vercel.');
+  }
+
+  const host = new URL(endpoint).host;
+  const canonicalUri = `/${awsEncodePath(bucket)}/${awsEncodePath(key)}`;
+  const url = `${endpoint}${canonicalUri}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = sha256(body);
+  const canonicalHeaders = `content-type:${contentType}\nhost:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
+  const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
+  const canonicalRequest = ['PUT', canonicalUri, '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
+  const scope = `${dateStamp}/auto/s3/aws4_request`;
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonicalRequest)].join('\n');
+  const dateKey = hmac(`AWS4${secretAccessKey}`, dateStamp);
+  const regionKey = hmac(dateKey, 'auto');
+  const serviceKey = hmac(regionKey, 's3');
+  const signingKey = hmac(serviceKey, 'aws4_request');
+  const signature = crypto.createHmac('sha256', signingKey).update(stringToSign).digest('hex');
+  const authorization = `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: {
+      Authorization: authorization,
+      'Content-Type': contentType,
+      'x-amz-content-sha256': payloadHash,
+      'x-amz-date': amzDate,
+    },
+    body,
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    console.error('Cloudflare R2 upload failed:', response.status, detail.slice(0, 500));
+    throw new Error(`Cloudflare R2 upload failed (HTTP ${response.status}). Check bucket access and API token permissions.`);
+  }
+}
+
+// Admin image upload endpoint: authenticated uploads go directly to Cloudflare R2.
+app.post('/api/admin/upload-image', requireAuth, requireAdmin, async (req: AuthRequest, res: Response) => {
   const { filename, dataUrl } = req.body || {};
   if (typeof filename !== 'string' || typeof dataUrl !== 'string') {
     return res.status(400).json({ error: 'filename and base64 dataUrl are required.' });
@@ -560,18 +622,33 @@ app.post('/api/admin/upload-image', requireAuth, requireAdmin, (req: AuthRequest
     return res.status(400).json({ error: 'Only PNG, JPEG, or WebP base64 images are permitted.' });
   }
   const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+  const contentType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
   const baseName = path.basename(filename, path.extname(filename)).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60) || 'product';
-  const finalName = `${Date.now()}_${baseName}.${ext}`;
-  const resolved = path.resolve(UPLOADS_DIR, finalName);
-  if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
-    return res.status(400).json({ error: 'Invalid upload path.' });
-  }
+  const key = `products/${Date.now()}_${crypto.randomBytes(5).toString('hex')}_${baseName}.${ext}`;
   const buffer = Buffer.from(match[2], 'base64');
-  if (buffer.length > 5 * 1024 * 1024) {
-    return res.status(400).json({ error: 'Image size exceeds 5MB limit.' });
+  if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
+    return res.status(400).json({ error: 'Image must be larger than 0 bytes and no more than 5MB.' });
   }
-  fs.writeFileSync(resolved, buffer);
-  return res.json({ url: `/uploads/${finalName}` });
+  try {
+    await putObjectInR2(key, buffer, contentType);
+    const publicBase = (process.env.R2_PUBLIC_URL || '').replace(/\/$/, '');
+    if (!publicBase) {
+      return res.status(503).json({ error: 'R2 upload succeeded, but R2_PUBLIC_URL is not configured. Configure the bucket public domain before uploading product images.' });
+    }
+    return res.json({ url: `${publicBase}/${key.split('/').map(encodeURIComponent).join('/')}`, key, storage: 'cloudflare-r2' });
+  } catch (err: unknown) {
+    console.error('Admin R2 image upload error:', err);
+    return res.status(503).json({ error: err instanceof Error ? err.message : 'Unable to upload image to Cloudflare R2.' });
+  }
+});
+
+app.get('/api/storage/config', (_req: Request, res: Response) => {
+  res.json({
+    provider: 'cloudflare-r2',
+    configured: Boolean(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET_NAME && process.env.R2_PUBLIC_URL),
+    bucket: process.env.R2_BUCKET_NAME || 'thermocool-showroom-products',
+    publicUrlConfigured: Boolean(process.env.R2_PUBLIC_URL),
+  });
 });
 
 // Admin backup download endpoint
