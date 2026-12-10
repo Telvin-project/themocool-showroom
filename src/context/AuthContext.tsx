@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   User,
   onAuthStateChanged,
-  signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
@@ -10,7 +9,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { UserProfile } from '../types';
 import { ADMIN_BOOTSTRAP_EMAIL } from '../data/storeDefaults';
 
@@ -20,7 +19,6 @@ interface AuthContextValue {
   authReady: boolean;
   isAdmin: boolean;
   getIdToken: () => Promise<string | null>;
-  signInGoogle: () => Promise<void>;
   signInEmail: (email: string, password: string) => Promise<void>;
   registerEmail: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
@@ -57,7 +55,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           uid: firebaseUser.uid,
           name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Valued Customer',
           email: firebaseUser.email || '',
-          role: existingRole,
+          // Firestore customer profile documents use the customer role.
+          // Admin privileges are derived separately from the allow-listed email.
+          role: 'customer',
         };
         await setDoc(userRef, {
           ...newProfile,
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           updatedAt: serverTimestamp(),
         });
         setProfile(newProfile);
-        setIsAdmin(existingRole === 'admin');
+        setIsAdmin(existingRole === 'admin' || firebaseUser.email?.toLowerCase() === ADMIN_BOOTSTRAP_EMAIL);
       } else {
         const data = snap.data() as UserProfile;
         const resolvedAdmin =
@@ -101,10 +101,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const getIdToken = async () => {
     if (!auth.currentUser) return null;
     return auth.currentUser.getIdToken();
-  };
-
-  const signInGoogle = async () => {
-    await signInWithPopup(auth, googleProvider);
   };
 
   const signInEmail = async (email: string, password: string) => {
@@ -153,7 +149,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authReady,
         isAdmin,
         getIdToken,
-        signInGoogle,
         signInEmail,
         registerEmail,
         sendPasswordReset,
