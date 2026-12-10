@@ -50,7 +50,7 @@ export function CustomerDashboard({
   navigate,
   onOpenAuthModal,
 }: CustomerDashboardProps) {
-  const { user, profile, authReady, logout, refreshProfile, getIdToken, sendPasswordReset } =
+  const { user, profile, authReady, isAdmin, logout, refreshProfile, getIdToken, sendPasswordReset } =
     useAuth();
   const { products, wishlistIds, showToast } = useStore();
 
@@ -61,6 +61,7 @@ export function CustomerDashboard({
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [loading, setLoading] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Profile edit
   const [editName, setEditName] = useState(profile?.name || '');
@@ -171,6 +172,11 @@ export function CustomerDashboard({
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!editName.trim()) {
+      showToast('Please enter your full name.');
+      return;
+    }
+    setSavingProfile(true);
     try {
       await updateDoc(doc(db, 'users', user.uid), {
         name: editName.trim(),
@@ -178,9 +184,12 @@ export function CustomerDashboard({
         updatedAt: serverTimestamp(),
       });
       await refreshProfile();
-      showToast('Profile updated');
+      showToast('Profile updated successfully.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+      console.error('Unable to save customer profile:', err);
+      showToast(err instanceof Error ? err.message : 'Could not save your profile. Please try again.');
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -351,6 +360,18 @@ export function CustomerDashboard({
           <span>Sign Out</span>
         </button>
       </div>
+
+      {isAdmin && (
+        <div className="mb-5">
+          <button
+            type="button"
+            onClick={() => navigate({ page: 'admin' })}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#004A99] px-5 py-3 text-sm font-semibold text-white hover:bg-[#003875]"
+          >
+            Open Admin Dashboard
+          </button>
+        </div>
+      )}
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-6">
@@ -817,9 +838,10 @@ export function CustomerDashboard({
             <div className="flex flex-wrap gap-3">
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-[#004A99] text-white text-xs font-semibold rounded-lg"
+                disabled={savingProfile}
+                className="px-5 py-2.5 bg-[#004A99] text-white text-xs font-semibold rounded-lg disabled:opacity-60"
               >
-                Save Changes
+                {savingProfile ? 'Saving...' : 'Save Changes'}
               </button>
               {user.email && (
                 <button
