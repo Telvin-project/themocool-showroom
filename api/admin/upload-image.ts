@@ -1,4 +1,9 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+type VercelRequest = import('node:http').IncomingMessage & { body?: any };
+interface VercelResponse {
+  setHeader(name: string, value: string): this;
+  status(code: number): this;
+  json(body: unknown): this;
+}
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { initializeApp, getApps } from 'firebase-admin/app';
