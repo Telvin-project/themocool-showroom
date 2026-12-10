@@ -651,7 +651,7 @@ export function AdminDashboard() {
                 <section className="space-y-3">
                   <h4 className="text-sm font-bold text-slate-900">Storefront visibility</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
+                    {([
                       { key: 'inStock', label: 'Available for purchase', help: 'Customers can order this product.' },
                       { key: 'featured', label: 'Featured product', help: 'Show in the featured section.' },
                       { key: 'bestSeller', label: 'Best seller', help: 'Mark as a popular product.' },
