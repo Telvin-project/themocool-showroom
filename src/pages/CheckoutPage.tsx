@@ -800,11 +800,11 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
             <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
               <h2 className="font-display text-lg font-bold text-slate-900">2. Payment Method</h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('paystack')}
-                  className={`p-4 rounded-xl border text-left transition-all ${
+                  className={`p-2 sm:p-4 rounded-xl border text-left transition-all ${
                     paymentMethod === 'paystack'
                       ? 'border-[#004A99] bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-400'
@@ -816,8 +816,8 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                       {gatewayConfig.paystackConfigured ? 'Live' : 'Env Setup Required'}
                     </span>
                   </div>
-                  <p className="font-display text-sm font-bold text-slate-900">Paystack</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="font-display text-xs sm:text-sm font-bold text-slate-900">Paystack</p>
+                  <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5">
                     Debit Cards, Bank App, Transfer & USSD
                   </p>
                 </button>
@@ -825,7 +825,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('bank_transfer')}
-                  className={`p-4 rounded-xl border text-left transition-all ${
+                  className={`p-2 sm:p-4 rounded-xl border text-left transition-all ${
                     paymentMethod === 'bank_transfer'
                       ? 'border-[#004A99] bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-400'
@@ -846,7 +846,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('credably')}
-                  className={`p-4 rounded-xl border text-left transition-all ${
+                  className={`p-2 sm:p-4 rounded-xl border text-left transition-all ${
                     paymentMethod === 'credably'
                       ? 'border-[#004A99] bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-400'
@@ -869,7 +869,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('paysmallsmall')}
-                  className={`p-4 rounded-xl border text-left transition-all ${
+                  className={`p-2 sm:p-4 rounded-xl border text-left transition-all ${
                     paymentMethod === 'paysmallsmall'
                       ? 'border-[#004A99] bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-400'
