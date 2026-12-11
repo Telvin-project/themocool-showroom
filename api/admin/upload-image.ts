@@ -8,7 +8,7 @@ interface Res { setHeader(name:string,value:string):this; status(code:number):th
 export const config = { api: { bodyParser: false } };
 
 function publicUrl(key: string) {
-  const base = String(process.env.R2_PUBLIC_URL || process.env.R2_PUBLIC_BASE_URL || '').trim().replace(/\\/+$/, '');
+  const base = String(process.env.R2_PUBLIC_URL || process.env.R2_PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
   if (!base) throw new Error('R2_PUBLIC_URL (or R2_PUBLIC_BASE_URL) is not configured.');
   return base + '/' + key.split('/').map(encodeURIComponent).join('/');
 }
