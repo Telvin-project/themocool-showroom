@@ -1,9 +1,16 @@
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
-import firebaseConfig from '../firebase-applet-config.json';
+
+// Keep the serverless helper independent of frontend JSON-module loading.
+// The project ID is safe to expose and is also embedded as a fallback so
+// Firebase Admin token verification can initialize consistently on Vercel.
+const FIREBASE_PROJECT_ID =
+  process.env.FIREBASE_PROJECT_ID ||
+  process.env.GCLOUD_PROJECT ||
+  'thermocool-showroom-abuj-6ba1f';
 
 if (!getApps().length) {
-  initializeApp({ projectId: firebaseConfig.projectId });
+  initializeApp({ projectId: FIREBASE_PROJECT_ID });
 }
 
 export async function verifyIdToken(token: string): Promise<DecodedIdToken> {
