@@ -1,5 +1,5 @@
+import { verifyFirebaseIdToken } from '../../lib/firebaseToken';
 import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { MIGRATED_CATEGORIES, MIGRATED_PRODUCTS } from '../../src/data/migratedCatalog';
@@ -11,10 +11,10 @@ if(!getApps().length) initializeApp({projectId:process.env.FIREBASE_PROJECT_ID||
 const db=getFirestore();
 const enc=(value:string)=>value.split('/').map(p=>encodeURIComponent(p)).join('/');
 function required(name:string){const value=String(process.env[name]||'').trim();if(!value)throw new Error(name+' is not configured in Vercel.');return value;}
-const s3=new S3Client({region:'auto',endpoint:'https://'+required('R2_ACCOUNT_ID')+'.r2.cloudflarestorage.com',credentials:{accessKeyId:required('R2_ACCESS_KEY_ID'),secretAccessKey:required('R2_SECRET_ACCESS_KEY')}});
+function getS3(){return new S3Client({region:'auto',endpoint:'https://'+required('R2_ACCOUNT_ID')+'.r2.cloudflarestorage.com',credentials:{accessKeyId:required('R2_ACCESS_KEY_ID'),secretAccessKey:required('R2_SECRET_ACCESS_KEY')}});}
 async function putR2(key:string,body:Buffer,contentType:string){
  const bucket=required('R2_BUCKET_NAME');
- await s3.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType,CacheControl:'public, max-age=31536000, immutable'}));
+ await getS3().send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType,CacheControl:'public, max-age=31536000, immutable'}));
  const publicBase=String(process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL||'').trim().replace(/\\/+$/,'');
  if(!publicBase)throw new Error('R2_PUBLIC_URL (or R2_PUBLIC_BASE_URL) is not configured.');
  return publicBase+'/'+enc(key);
@@ -25,8 +25,8 @@ export default async function handler(req:Req,res:Res){
  try{
   const header=typeof req.headers.authorization==='string'?req.headers.authorization:'';
   if(!header.startsWith('Bearer '))return res.status(401).json({error:'Admin sign-in required.'});
-  const user=await getAuth().verifyIdToken(header.slice(7).trim());
-  if((user.email||'').toLowerCase()!==ADMIN_EMAIL)return res.status(403).json({error:'Administrator privileges required.'});
+  const user=await verifyFirebaseIdToken(header.slice(7).trim());
+  if(user.email!==ADMIN_EMAIL)return res.status(403).json({error:'Administrator privileges required.'});
   const {phase,cursor=0,imageMap={}}=req.body||{};
   if(phase==='images'){
    const account=process.env.R2_ACCOUNT_ID,access=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,pub=process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL;
