@@ -32,7 +32,7 @@ export async function putR2Object(input: {
   const endpoint = new URL('https://' + accountId + '.r2.cloudflarestorage.com');
   const path = '/' + awsEncode(bucket) + '/' + input.key.split('/').map(awsEncode).join('/');
   const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|.\d{3}/g, '') ;
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '') ;
   const date = amzDate.slice(0, 8);
   const payloadHash = sha256(input.body);
   const headers: Record<string, string> = {
