@@ -1,10 +1,8 @@
 import crypto from 'node:crypto';
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { verifyFirebaseIdToken } from '../../lib/firebaseToken';
 
 type Req = import('node:http').IncomingMessage & { body?: any };
 interface Res { setHeader(name:string,value:string):this; status(code:number):this; json(body:unknown):this; }
-if (!getApps().length) initializeApp({ projectId: process.env.FIREBASE_PROJECT_ID || 'thermocool-showroom-abuj-6ba1f' });
 
 function findString(value:any, keys:string[]):string|undefined {
   if (!value || typeof value !== 'object') return;
@@ -40,7 +38,7 @@ export default async function handler(req:Req,res:Res) {
   try {
     const auth=typeof req.headers.authorization==='string'?req.headers.authorization:'';
     if(!auth.startsWith('Bearer '))return res.status(401).json({error:'Please sign in before applying for Credably.'});
-    const user=await getAuth().verifyIdToken(auth.slice(7).trim());
+    const user=await verifyFirebaseIdToken(auth.slice(7).trim());
     const key=process.env.CREDIBLY_API_KEY;
     if(!key)return res.status(503).json({status:'awaiting_credentials',error:'CREDIBLY_API_KEY is not configured.'});
     const base=new URL(process.env.CREDIBLY_BASE_URL||'https://api.credably.ng');
