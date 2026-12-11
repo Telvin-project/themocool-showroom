@@ -56,8 +56,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
     const contentType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
     const body = Buffer.from(match[2], 'base64');
-    if (!body.length || body.length > 3 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Each optimized image must be no more than 3 MB to fit Vercel's serverless request limit.' });
+    if (!body.length || body.length > 2.5 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Each optimized image must be no more than 2.5 MB to fit Vercel's serverless request limit.' });
     }
 
     const accountId = process.env.R2_ACCOUNT_ID;
