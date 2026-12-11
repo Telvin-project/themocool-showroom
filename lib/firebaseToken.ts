@@ -1,8 +1,6 @@
-import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' };
-
 export async function verifyFirebaseIdToken(token: string): Promise<{uid:string;email:string}> {
   if (!token) throw Object.assign(new Error('Please sign in again.'), { status: 401 });
-  const apiKey = String(process.env.FIREBASE_WEB_API_KEY || firebaseConfig.apiKey || '').trim();
+  const apiKey = String(process.env.FIREBASE_WEB_API_KEY || 'AIzaSyDBIGdudz7k2jtBL0pD1FxtnwLSh1feE5s').trim();
   if (!apiKey) throw Object.assign(new Error('Firebase authentication is not configured.'), { status: 503 });
   const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(apiKey), {
     method: 'POST',
