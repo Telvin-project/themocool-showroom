@@ -1,7 +1,7 @@
 import { verifyFirebaseIdToken } from '../../lib/firebaseToken';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { putR2Object } from '../../lib/r2';
 import { MIGRATED_CATEGORIES, MIGRATED_PRODUCTS } from '../../src/data/migratedCatalog';
 
 type Req = import('node:http').IncomingMessage & { body?: any };
@@ -10,12 +10,9 @@ const ADMIN_EMAIL='edushineschineduokonkwo@gmail.com';
 if(!getApps().length) initializeApp({projectId:process.env.FIREBASE_PROJECT_ID||'thermocool-showroom-abuj-6ba1f'});
 const db=getFirestore();
 const enc=(value:string)=>value.split('/').map(p=>encodeURIComponent(p)).join('/');
-function required(name:string){const value=String(process.env[name]||'').trim();if(!value)throw new Error(name+' is not configured in Vercel.');return value;}
-function getS3(){return new S3Client({region:'auto',endpoint:'https://'+required('R2_ACCOUNT_ID')+'.r2.cloudflarestorage.com',credentials:{accessKeyId:required('R2_ACCESS_KEY_ID'),secretAccessKey:required('R2_SECRET_ACCESS_KEY')}});}
 async function putR2(key:string,body:Buffer,contentType:string){
- const bucket=required('R2_BUCKET_NAME');
- await getS3().send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType,CacheControl:'public, max-age=31536000, immutable'}));
- const publicBase=String(process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL||'').trim().replace(/\\/+$/,'');
+ await putR2Object({key,body,contentType});
+ const publicBase=String(process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL||'').trim().replace(/\/+$/,'');
  if(!publicBase)throw new Error('R2_PUBLIC_URL (or R2_PUBLIC_BASE_URL) is not configured.');
  return publicBase+'/'+enc(key);
 }
@@ -30,22 +27,22 @@ export default async function handler(req:Req,res:Res){
   const {phase,cursor=0,imageMap={}}=req.body||{};
   if(phase==='images'){
    const account=process.env.R2_ACCOUNT_ID,access=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,pub=process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL;
-   if(!account||!access||!secret||!pub)return res.status(503).json({error:'R2 configuration is incomplete. Required: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and either R2_PUBLIC_URL or R2_PUBLIC_BASE_URL. R2_BUCKET_NAME and R2_ENDPOINT are optional.'});
+   if(!account||!access||!secret||!pub||!process.env.R2_BUCKET_NAME)return res.status(503).json({error:'R2 configuration is incomplete. Required: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME and either R2_PUBLIC_URL or R2_PUBLIC_BASE_URL.'});
    const images=Array.from(new Set(MIGRATED_PRODUCTS.flatMap(p=>p.images||[]).filter(p=>p.startsWith('/migrated/products/'))));
    const start=Math.max(0,Number(cursor)||0), chunk=images.slice(start,start+4);
    const forwarded=(req.headers['x-forwarded-host']||req.headers.host) as string;
    const sourceBase=(process.env.APP_URL|| (process.env.VERCEL_URL?'https://'+process.env.VERCEL_URL:(forwarded?'https://'+forwarded:''))).replace(/\/$/,'');
    if(!sourceBase)return res.status(400).json({error:'Cannot determine the deployed source image URL. Set APP_URL in Vercel Production.'});
    const mapping:Record<string,string>={};
-   for(const path of chunk){
-    const source=await fetch(sourceBase+path);
-    if(!source.ok)throw new Error('Source product image unavailable (HTTP '+source.status+') at '+sourceBase+path+'.');
+   for(const imagePath of chunk){
+    const source=await fetch(sourceBase+imagePath);
+    if(!source.ok)throw new Error('Source product image unavailable (HTTP '+source.status+') at '+sourceBase+imagePath+'.');
     const type=source.headers.get('content-type')||'image/jpeg';
-    if(!type.startsWith('image/'))throw new Error('Source did not return an image: '+path);
+    if(!type.startsWith('image/'))throw new Error('Source did not return an image: '+imagePath);
     const body=Buffer.from(await source.arrayBuffer());
-    if(!body.length||body.length>8*1024*1024)throw new Error('Source image is empty or larger than 8 MB: '+path);
-    const name=path.split('/').pop()||'product.jpg', key='products/migrated/'+name;
-    mapping[path]=await putR2(key,body,type);
+    if(!body.length||body.length>8*1024*1024)throw new Error('Source image is empty or larger than 8 MB: '+imagePath);
+    const name=imagePath.split('/').pop()||'product.jpg', key='products/migrated/'+name;
+    mapping[imagePath]=await putR2(key,body,type);
    }
    return res.status(200).json({mapping,nextCursor:start+chunk.length,done:start+chunk.length>=images.length,total:images.length,uploaded:chunk.length});
   }
