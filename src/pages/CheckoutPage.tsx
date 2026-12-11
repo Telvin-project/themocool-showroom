@@ -28,6 +28,16 @@ import { formatNaira, NIGERIA_STATES } from '../data/storeDefaults';
 import { AppRoute } from '../components/Navbar';
 import { InstalmentSchedule, PaymentMethod, SavedAddress } from '../types';
 
+async function readApiResponse<T = Record<string, unknown>>(response: Response): Promise<T> {
+  const raw = await response.text();
+  try {
+    return (raw ? JSON.parse(raw) : {}) as T;
+  } catch {
+    const hint = raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+    throw new Error(`The payment service returned an invalid response (HTTP ${response.status}). ${hint || 'Please retry after the latest deployment is ready.'}`);
+  }
+}
+
 interface CheckoutPageProps {
   navigate: (r: AppRoute) => void;
   onOpenAuthModal: () => void;
@@ -120,7 +130,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
           },
           body: JSON.stringify({ reference: cbReference, orderId: cbOrderId }),
         });
-        const data = await resp.json();
+        const data = await readApiResponse<{error?:string;verified?:boolean;receipt?:string;amount?:number;authorizationUrl?:string;reference?:string;checkoutUrl?:string;providerMessage?:string;status?:string}>(resp);
         if (!resp.ok || !data.verified) {
           throw new Error(data.error || 'Payment verification failed.');
         }
@@ -387,7 +397,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
             instalmentCount,
           }),
         });
-        const calc = await calcResp.json();
+        const calc = await readApiResponse<{error?:string;initialDeposit:number;instalmentAmount:number;nextDueDate:string}>(calcResp);
         if (!calcResp.ok) throw new Error(calc.error || 'Invalid PaySmallSmall terms.');
 
         const planId = `pss_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
