@@ -1,4 +1,4 @@
-import firebaseConfig from '../firebase-applet-config.json';
+import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' };
 
 export async function verifyFirebaseIdToken(token: string): Promise<{uid:string;email:string}> {
   if (!token) throw Object.assign(new Error('Please sign in again.'), { status: 401 });
