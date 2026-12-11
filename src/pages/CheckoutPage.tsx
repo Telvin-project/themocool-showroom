@@ -308,7 +308,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
             purpose: 'full_order',
           }),
         });
-        const data = await resp.json();
+        const data = await readApiResponse<{error?:string;verified?:boolean;receipt?:string;amount?:number;authorizationUrl?:string;reference?:string;checkoutUrl?:string;providerMessage?:string;status?:string}>(resp);
         if (!resp.ok) {
           throw new Error(data.error || 'Paystack initialization failed.');
         }
@@ -357,7 +357,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
             }],
           }),
         });
-        const data = await resp.json();
+        const data = await readApiResponse<{error?:string;verified?:boolean;receipt?:string;amount?:number;authorizationUrl?:string;reference?:string;checkoutUrl?:string;providerMessage?:string;status?:string}>(resp);
         if (!resp.ok) {
           throw new Error(data.error || 'Credably BNPL initialization failed.');
         }
@@ -473,7 +473,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
               purpose: 'paysmallsmall_deposit',
             }),
           });
-          const data = await resp.json();
+          const data = await readApiResponse<{error?:string;verified?:boolean;receipt?:string;amount?:number;authorizationUrl?:string;reference?:string;checkoutUrl?:string;providerMessage?:string;status?:string}>(resp);
           if (!resp.ok) throw new Error(data.error || 'Paystack initialization failed for deposit.');
 
           await addDoc(collection(db, 'transactions'), {
