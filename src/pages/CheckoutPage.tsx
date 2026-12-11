@@ -104,10 +104,13 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
       try {
         const token = await getIdToken();
         if (!token) throw new Error('Please sign in to complete payment verification.');
-        const endpoint =
-          cbGateway === 'credably'
-            ? '/api/payments/credably/verify'
-            : '/api/payments/paystack/verify';
+        if (cbGateway === 'credably') {
+          // A Credably redirect is not proof of approval or payment.
+          window.history.replaceState({}, '', '/checkout');
+          setErrorMsg('Credably has returned you to the showroom. Your financing application remains pending until Credably confirms its status. Please contact the showroom if you need an update.');
+          return;
+        }
+        const endpoint = '/api/payments/paystack/verify';
 
         const resp = await fetch(endpoint, {
           method: 'POST',
@@ -137,7 +140,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
         setConfirmedOrder({
           orderId: cbOrderId,
           orderNumber: cbOrderId.slice(0, 12).toUpperCase(),
-          paymentMethod: cbGateway === 'credably' ? 'credably' : 'paystack',
+          paymentMethod: 'paystack',
           paymentStatus: 'paid',
           total: data.amount,
           amountDueNow: data.amount,
@@ -319,22 +322,29 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
       }
 
       if (paymentMethod === 'credably') {
-        const resp = await fetch('/api/payments/credably/initialize', {
+        if (itemsSnapshot.length !== 1 || Number(itemsSnapshot[0].quantity) !== 1) {
+          throw new Error('Credably applications currently support one product and one unit per application. Please adjust your cart or choose another payment method.');
+        }
+        const credablyItem = itemsSnapshot[0];
+        const resp = await fetch('/api/credably/apply', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
-            orderId,
-            orderNumber,
-            amountNgn: orderTotal,
-            customer: {
-              name: customerName.trim(),
-              email: customerEmail.trim(),
-              phone: customerPhone.trim(),
-            },
-            items: itemsSnapshot,
+            applicationNumber: orderNumber,
+            customerName: customerName.trim(),
+            customerEmail: customerEmail.trim(),
+            customerPhone: customerPhone.trim(),
+            items: [{
+              productId: credablyItem.productId,
+              name: credablyItem.name,
+              quantity: credablyItem.quantity,
+              unitPriceNgn: credablyItem.price,
+              category: 'ELECTRONICS',
+              brand: 'Thermocool',
+            }],
           }),
         });
         const data = await resp.json();
@@ -347,16 +357,21 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
           userId: user.uid,
           customerEmail: customerEmail.trim(),
           gateway: 'credably',
-          reference: data.reference,
-          amount: orderTotal,
+          reference: data.reference || '',
+          amount: credablyItem.price,
           status: 'pending',
           verifiedByServer: false,
-          gatewayPayloadSummary: 'Redirected to Credably BNPL Checkout',
+          gatewayPayloadSummary: String(data.providerMessage || data.status || 'Credably application submitted'),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
 
-        window.location.href = data.checkoutUrl;
+        if (data.checkoutUrl) {
+          window.location.href = data.checkoutUrl;
+          return;
+        }
+        setErrorMsg(data.providerMessage || 'Credably received the application but has not returned a checkout link yet. The order remains pending.');
+        setSubmitting(false);
         return;
       }
 
@@ -879,8 +894,8 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
                 <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
                   <p className="font-semibold">Credably Merchant Credentials Required</p>
                   <p>
-                    Set <code className="font-mono">CREDABLY_MERCHANT_ID</code> and{' '}
-                    <code className="font-mono">CREDABLY_SECRET_KEY</code> in environment secrets to launch Credably BNPL checkout sessions and verify callbacks.
+                    Set <code className="font-mono">CREDIBLY_API_KEY</code> and{' '}
+                    <code className="font-mono">CREDIBLY_BASE_URL</code> in Vercel Production to enable Credably's customer and installment application flow.
                   </p>
                 </div>
               )}
