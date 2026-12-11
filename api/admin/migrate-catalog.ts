@@ -26,7 +26,9 @@ async function putR2(key:string,body:Buffer,contentType:string){
  const authorization='AWS4-HMAC-SHA256 Credential='+access+'/'+scope+', SignedHeaders='+signed+', Signature='+signature;
  const response=await fetch(endpoint.origin+uri,{method:'PUT',headers:{Authorization:authorization,'Content-Type':contentType,'x-amz-content-sha256':payload,'x-amz-date':date},body});
  if(!response.ok)throw new Error('R2 upload failed ('+response.status+'): '+(await response.text()).slice(0,250));
- return (process.env.R2_PUBLIC_URL||'').replace(/\/$/,'')+'/'+key.split('/').map(encodeURIComponent).join('/');
+ const publicBase=(process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL||'').replace(/\/$/,'');
+ if(!publicBase)throw new Error('R2 public URL is missing. Set R2_PUBLIC_URL or R2_PUBLIC_BASE_URL in Vercel Production.');
+ return publicBase+'/'+key.split('/').map(encodeURIComponent).join('/');
 }
 export default async function handler(req:Req,res:Res){
  res.setHeader('Cache-Control','no-store');
@@ -38,15 +40,17 @@ export default async function handler(req:Req,res:Res){
   if((user.email||'').toLowerCase()!==ADMIN_EMAIL)return res.status(403).json({error:'Administrator privileges required.'});
   const {phase,cursor=0,imageMap={}}=req.body||{};
   if(phase==='images'){
-   const account=process.env.R2_ACCOUNT_ID,access=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,pub=process.env.R2_PUBLIC_URL;
-   if(!account||!access||!secret||!pub)return res.status(503).json({error:'R2 is missing one or more Production settings: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, R2_ENDPOINT, R2_PUBLIC_URL.'});
+   const account=process.env.R2_ACCOUNT_ID,access=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,pub=process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL;
+   if(!account||!access||!secret||!pub)return res.status(503).json({error:'R2 configuration is incomplete. Required: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and either R2_PUBLIC_URL or R2_PUBLIC_BASE_URL. R2_BUCKET_NAME and R2_ENDPOINT are optional.'});
    const images=Array.from(new Set(MIGRATED_PRODUCTS.flatMap(p=>p.images||[]).filter(p=>p.startsWith('/migrated/products/'))));
-   const start=Math.max(0,Number(cursor)||0), chunk=images.slice(start,start+6), host=(req.headers['x-forwarded-host']||req.headers.host) as string;
-   if(!host)return res.status(400).json({error:'Cannot determine deployed asset host.'});
+   const start=Math.max(0,Number(cursor)||0), chunk=images.slice(start,start+4);
+   const forwarded=(req.headers['x-forwarded-host']||req.headers.host) as string;
+   const sourceBase=(process.env.APP_URL|| (process.env.VERCEL_URL?'https://'+process.env.VERCEL_URL:(forwarded?'https://'+forwarded:''))).replace(/\/$/,'');
+   if(!sourceBase)return res.status(400).json({error:'Cannot determine the deployed source image URL. Set APP_URL in Vercel Production.'});
    const mapping:Record<string,string>={};
    for(const path of chunk){
-    const source=await fetch('https://'+host+path);
-    if(!source.ok)throw new Error('Source product image unavailable ('+source.status+'): '+path);
+    const source=await fetch(sourceBase+path);
+    if(!source.ok)throw new Error('Source product image unavailable (HTTP '+source.status+') at '+sourceBase+path+'.');
     const type=source.headers.get('content-type')||'image/jpeg';
     if(!type.startsWith('image/'))throw new Error('Source did not return an image: '+path);
     const body=Buffer.from(await source.arrayBuffer());
