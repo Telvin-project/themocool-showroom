@@ -61,6 +61,7 @@ export function AdminDashboard() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [bulkJson, setBulkJson] = useState('');
   const [syncingCatalog, setSyncingCatalog] = useState(false);
+  const [catalogMigrationProgress, setCatalogMigrationProgress] = useState('');
 
   // Order filter
   const [orderFilter, setOrderFilter] = useState<string>('all');
@@ -115,19 +116,42 @@ export function AdminDashboard() {
 
   const handleSyncMigratedProductsToFirestore = async () => {
     setSyncingCatalog(true);
+    setCatalogMigrationProgress('Preparing 176 product images...');
     try {
-      for (let i = 0; i < MIGRATED_PRODUCTS.length; i += 40) {
-        const batch = writeBatch(db);
-        const chunk = MIGRATED_PRODUCTS.slice(i, i + 40);
-        for (const p of chunk) {
-          batch.set(doc(db, 'products', p.id), p, { merge: true });
-        }
-        await batch.commit();
+      const token = await getIdToken();
+      if (!token) throw new Error('Your admin session has expired. Please sign in again.');
+      let cursor = 0;
+      let imageMap: Record<string, string> = {};
+      let done = false;
+      while (!done) {
+        const response = await fetch('/api/admin/migrate-catalog', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ phase: 'images', cursor }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Image migration failed (HTTP ' + response.status + ').');
+        imageMap = { ...imageMap, ...(result.mapping || {}) };
+        cursor = Number(result.nextCursor || cursor);
+        done = Boolean(result.done);
+        setCatalogMigrationProgress('Uploaded ' + Object.keys(imageMap).length + ' of ' + (result.total || 176) + ' product images to Cloudflare R2...');
       }
+      setCatalogMigrationProgress('Saving 111 products and 13 categories to Firestore...');
+      const response = await fetch('/api/admin/migrate-catalog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ phase: 'finalize', imageMap }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Firestore migration failed (HTTP ' + response.status + ').');
       await reloadCatalog();
-      showToast(`Synced all ${MIGRATED_PRODUCTS.length} migrated products to Firestore!`);
+      setCatalogMigrationProgress('');
+      showToast('Migration complete: ' + result.products + ' products, ' + result.categories + ' categories and ' + result.images + ' images.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'products');
+      const message = err instanceof Error ? err.message : 'Product migration failed.';
+      setCatalogMigrationProgress('');
+      showToast(message);
+      console.error('Catalog migration error:', err);
     } finally {
       setSyncingCatalog(false);
     }
@@ -418,8 +442,11 @@ export function AdminDashboard() {
             onClick={handleSyncMigratedProductsToFirestore}
             className="px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#004A99] disabled:opacity-50"
           >
-            {syncingCatalog ? 'Syncing...' : 'Sync 111 Migrated Products to DB'}
+            {syncingCatalog ? 'Syncing...' : 'Migrate 111 Products + 176 Images to R2'}
           </button>
+          {syncingCatalog && catalogMigrationProgress && (
+            <p className="w-full text-xs text-[#004A99] font-medium" role="status">{catalogMigrationProgress}</p>
+          )}
           <button
             type="button"
             onClick={handleDownloadBackup}
