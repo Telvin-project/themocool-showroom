@@ -1,11 +1,11 @@
 import crypto from 'node:crypto';
-import { verifyFirebaseIdToken } from '../../../lib/firebaseToken';
+import { verifyIdToken } from '../../../lib/firebaseAdmin';
 type Req = import('node:http').IncomingMessage & { body?: any };
 interface Res { setHeader(name:string,value:string):this; status(code:number):this; json(body:unknown):this; }
 async function authenticated(req:Req,res:Res){
  const h=typeof req.headers.authorization==='string'?req.headers.authorization:'';
  if(!h.startsWith('Bearer ')){res.status(401).json({error:'Please sign in to continue.'});return false;}
- try{await verifyFirebaseIdToken(h.slice(7).trim());return true;}
+ try{await verifyIdToken(h.slice(7).trim());return true;}
  catch{res.status(401).json({error:'Your session expired. Please sign in again.'});return false;}
 }
 
