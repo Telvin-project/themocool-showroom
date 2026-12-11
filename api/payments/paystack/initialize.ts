@@ -26,7 +26,7 @@ export default async function handler(req:Req,res:Res){
   const reference='TSA-PS-'+Date.now()+'-'+crypto.randomBytes(5).toString('hex').toUpperCase();
   const response=await fetch('https://api.paystack.co/transaction/initialize',{
    method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},
-   body:JSON.stringify({email,amount:Math.round(amount*100),currency:'NGN',reference,callback_url:origin+'/?checkout_callback=paystack&orderId='+encodeURIComponent(orderId),metadata:{orderId,planId:planId||null,purpose:purpose||'order_payment'}})
+   body:JSON.stringify({email,amount:Math.round(amount*100),currency:'NGN',reference,callback_url:origin+'/checkout?checkout_callback=paystack&orderId='+encodeURIComponent(orderId),metadata:{orderId,planId:planId||null,purpose:purpose||'order_payment'}})
   });
   const raw=await response.text();let data:any={};try{data=raw?JSON.parse(raw):{};}catch{}
   if(!response.ok||data.status!==true||!data.data?.authorization_url||!data.data?.reference)
