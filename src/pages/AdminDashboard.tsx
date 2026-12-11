@@ -128,7 +128,9 @@ export function AdminDashboard() {
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
           body: JSON.stringify({ phase: 'images', cursor }),
         });
-        const result = await response.json().catch(() => ({}));
+        const raw = await response.text();
+        let result: any = {};
+        try { result = raw ? JSON.parse(raw) : {}; } catch { result.error = raw.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 220); }
         if (!response.ok) throw new Error(result.error || 'Image migration failed (HTTP ' + response.status + ').');
         imageMap = { ...imageMap, ...(result.mapping || {}) };
         cursor = Number(result.nextCursor || cursor);
@@ -141,7 +143,9 @@ export function AdminDashboard() {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({ phase: 'finalize', imageMap }),
       });
-      const result = await response.json().catch(() => ({}));
+      const raw = await response.text();
+      let result: any = {};
+      try { result = raw ? JSON.parse(raw) : {}; } catch { result.error = raw.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 220); }
       if (!response.ok) throw new Error(result.error || 'Firestore migration failed (HTTP ' + response.status + ').');
       await reloadCatalog();
       setCatalogMigrationProgress('');
