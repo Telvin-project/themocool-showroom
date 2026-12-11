@@ -192,7 +192,7 @@ export function AdminDashboard() {
         blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.70));
       }
       if (!blob) throw new Error(`Could not optimize ${file.name}. Please try another image.`);
-      if (blob.size > 3 * 1024 * 1024) throw new Error(`${file.name}: the optimized image is still larger than 3 MB. Please choose a smaller photo.`);
+      if (blob.size > 2.5 * 1024 * 1024) throw new Error(`${file.name}: the optimized image is still larger than 2.5 MB. Please choose a smaller photo.`);
 
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
