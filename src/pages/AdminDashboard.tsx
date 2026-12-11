@@ -199,7 +199,7 @@ export function AdminDashboard() {
     });
     if (!allowed.length) return;
 
-    const compressForUpload = async (file: File): Promise<{ dataUrl: string; filename: string }> => {
+    const compressForUpload = async (file: File): Promise<{ blob: Blob; filename: string }> => {
       const bitmap = await createImageBitmap(file);
       const maxDimension = 1400;
       const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
@@ -221,14 +221,8 @@ export function AdminDashboard() {
       if (!blob) throw new Error(`Could not optimize ${file.name}. Please try another image.`);
       if (blob.size > 2.5 * 1024 * 1024) throw new Error(`${file.name}: the optimized image is still larger than 2.5 MB. Please choose a smaller photo.`);
 
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
-        reader.readAsDataURL(blob);
-      });
       const extension = blob.type === 'image/webp' ? 'webp' : 'jpg';
-      return { dataUrl, filename: file.name.replace(/\.[^.]+$/, '') + '.' + extension };
+      return { blob, filename: file.name.replace(/\.[^.]+$/, '') + '.' + extension };
     };
 
     try {
@@ -236,20 +230,23 @@ export function AdminDashboard() {
       const uploaded: string[] = [];
       for (const file of allowed) {
         const prepared = await compressForUpload(file);
+        const productId = editingProduct.id || `draft_${editingProduct.slug || Date.now()}`;
         const resp = await fetch('/api/admin/upload-image', {
-          method: 'POST',
+          method: 'PUT',
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': prepared.blob.type,
             Authorization: `Bearer ${token}`,
+            'X-Product-Id': productId,
+            'X-File-Name': prepared.filename,
           },
-          body: JSON.stringify(prepared),
+          body: prepared.blob,
         });
         const raw = await resp.text();
         let data: { url?: string; error?: string };
         try {
           data = JSON.parse(raw);
         } catch {
-          throw new Error(`Image upload service returned a non-JSON response (HTTP ${resp.status}). Check the Vercel function deployment.`);
+          throw new Error(`Image upload service returned a non-JSON response (HTTP ${resp.status}): ${raw.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 180)}`);
         }
         if (!resp.ok) throw new Error(data.error || `Upload failed (HTTP ${resp.status}).`);
         if (!data.url) throw new Error('Upload completed without returning an image URL.');
