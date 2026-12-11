@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'thermocool-showroom-abuj-6ba1f';
 if (!getApps().length) initializeApp({ projectId: FIREBASE_PROJECT_ID });
 
-export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
+export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
 
 const ADMIN_EMAIL = 'edushineschineduokonkwo@gmail.com';
 
@@ -56,8 +56,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
     const contentType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
     const body = Buffer.from(match[2], 'base64');
-    if (!body.length || body.length > 5 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Each optimized image must be no more than 5 MB.' });
+    if (!body.length || body.length > 3 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Each optimized image must be no more than 3 MB to fit Vercel's serverless request limit.' });
     }
 
     const accountId = process.env.R2_ACCOUNT_ID;
