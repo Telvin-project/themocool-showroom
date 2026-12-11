@@ -174,7 +174,7 @@ export function AdminDashboard() {
 
     const compressForUpload = async (file: File): Promise<{ dataUrl: string; filename: string }> => {
       const bitmap = await createImageBitmap(file);
-      const maxDimension = 1600;
+      const maxDimension = 1400;
       const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -187,11 +187,12 @@ export function AdminDashboard() {
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
 
-      let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
+      let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.72));
       if (!blob) {
-        blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.78));
+        blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.70));
       }
       if (!blob) throw new Error(`Could not optimize ${file.name}. Please try another image.`);
+      if (blob.size > 3 * 1024 * 1024) throw new Error(`${file.name}: the optimized image is still larger than 3 MB. Please choose a smaller photo.`);
 
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
