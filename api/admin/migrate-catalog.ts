@@ -1,7 +1,7 @@
-import crypto from 'node:crypto';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { MIGRATED_CATEGORIES, MIGRATED_PRODUCTS } from '../../src/data/migratedCatalog';
 
 type Req = import('node:http').IncomingMessage & { body?: any };
@@ -9,26 +9,15 @@ interface Res { setHeader(name:string,value:string):this; status(code:number):th
 const ADMIN_EMAIL='edushineschineduokonkwo@gmail.com';
 if(!getApps().length) initializeApp({projectId:process.env.FIREBASE_PROJECT_ID||'thermocool-showroom-abuj-6ba1f'});
 const db=getFirestore();
-const hmac=(key:Buffer|string,value:string)=>crypto.createHmac('sha256',key).update(value,'utf8').digest();
-const hash=(value:Buffer|string)=>crypto.createHash('sha256').update(value).digest('hex');
-const enc=(value:string)=>value.split('/').map(p=>encodeURIComponent(p).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())).join('/');
+const enc=(value:string)=>value.split('/').map(p=>encodeURIComponent(p)).join('/');
+function required(name:string){const value=String(process.env[name]||'').trim();if(!value)throw new Error(name+' is not configured in Vercel.');return value;}
+const s3=new S3Client({region:'auto',endpoint:'https://'+required('R2_ACCOUNT_ID')+'.r2.cloudflarestorage.com',credentials:{accessKeyId:required('R2_ACCESS_KEY_ID'),secretAccessKey:required('R2_SECRET_ACCESS_KEY')}});
 async function putR2(key:string,body:Buffer,contentType:string){
- const account=process.env.R2_ACCOUNT_ID!, access=process.env.R2_ACCESS_KEY_ID!, secret=process.env.R2_SECRET_ACCESS_KEY!;
- const bucket=process.env.R2_BUCKET_NAME||'thermocool-showroom-products';
- const endpoint=new URL(process.env.R2_ENDPOINT||'https://'+account+'.r2.cloudflarestorage.com');
- const date=new Date().toISOString().replace(/[:-]|\.\d{3}/g,''); const day=date.slice(0,8), payload=hash(body);
- const uri='/'+enc(bucket)+'/'+enc(key), signed='content-type;host;x-amz-content-sha256;x-amz-date';
- const headers='content-type:'+contentType+'\n'+'host:'+endpoint.host+'\n'+'x-amz-content-sha256:'+payload+'\n'+'x-amz-date:'+date+'\n';
- const canonical=['PUT',uri,'',headers,signed,payload].join('\n'), scope=day+'/auto/s3/aws4_request';
- const sign=['AWS4-HMAC-SHA256',date,scope,hash(canonical)].join('\n');
- const dk=hmac('AWS4'+secret,day), rk=hmac(dk,'auto'), sk=hmac(rk,'s3'), signing=hmac(sk,'aws4_request');
- const signature=crypto.createHmac('sha256',signing).update(sign).digest('hex');
- const authorization='AWS4-HMAC-SHA256 Credential='+access+'/'+scope+', SignedHeaders='+signed+', Signature='+signature;
- const response=await fetch(endpoint.origin+uri,{method:'PUT',headers:{Authorization:authorization,'Content-Type':contentType,'x-amz-content-sha256':payload,'x-amz-date':date},body});
- if(!response.ok)throw new Error('R2 upload failed ('+response.status+'): '+(await response.text()).slice(0,250));
- const publicBase=(process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL||'').replace(/\/$/,'');
- if(!publicBase)throw new Error('R2 public URL is missing. Set R2_PUBLIC_URL or R2_PUBLIC_BASE_URL in Vercel Production.');
- return publicBase+'/'+key.split('/').map(encodeURIComponent).join('/');
+ const bucket=required('R2_BUCKET_NAME');
+ await s3.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType,CacheControl:'public, max-age=31536000, immutable'}));
+ const publicBase=String(process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL||'').trim().replace(/\\/+$/,'');
+ if(!publicBase)throw new Error('R2_PUBLIC_URL (or R2_PUBLIC_BASE_URL) is not configured.');
+ return publicBase+'/'+enc(key);
 }
 export default async function handler(req:Req,res:Res){
  res.setHeader('Cache-Control','no-store');
