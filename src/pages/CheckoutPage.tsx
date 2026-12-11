@@ -800,7 +800,7 @@ export function CheckoutPage({ navigate, onOpenAuthModal }: CheckoutPageProps) {
             <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
               <h2 className="font-display text-lg font-bold text-slate-900">2. Payment Method</h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('paystack')}
