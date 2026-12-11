@@ -65,7 +65,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
     const bucket = process.env.R2_BUCKET_NAME || 'thermocool-showroom-products';
     const endpoint = (process.env.R2_ENDPOINT || (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : '')).replace(/\/$/, '');
-    const publicBase = (process.env.R2_PUBLIC_URL || '').replace(/\/$/, '');
+    const publicBase = (process.env.R2_PUBLIC_URL || process.env.R2_PUBLIC_BASE_URL || '').replace(/\/$/, '');
 
     if (!accountId || !accessKeyId || !secretAccessKey || !endpoint || !publicBase) {
       return res.status(503).json({ error: 'Cloudflare R2 is not fully configured. Check R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_ENDPOINT, R2_PUBLIC_URL, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY in Vercel Production.' });
