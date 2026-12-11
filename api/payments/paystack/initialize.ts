@@ -1,13 +1,11 @@
 import crypto from 'node:crypto';
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { verifyFirebaseIdToken } from '../../../lib/firebaseToken';
 type Req = import('node:http').IncomingMessage & { body?: any };
 interface Res { setHeader(name:string,value:string):this; status(code:number):this; json(body:unknown):this; }
-if(!getApps().length) initializeApp({projectId:process.env.FIREBASE_PROJECT_ID||'thermocool-showroom-abuj-6ba1f'});
 async function authenticated(req:Req,res:Res){
  const h=typeof req.headers.authorization==='string'?req.headers.authorization:'';
  if(!h.startsWith('Bearer ')){res.status(401).json({error:'Please sign in to continue.'});return false;}
- try{await getAuth().verifyIdToken(h.slice(7).trim());return true;}
+ try{await verifyFirebaseIdToken(h.slice(7).trim());return true;}
  catch{res.status(401).json({error:'Your session expired. Please sign in again.'});return false;}
 }
 
