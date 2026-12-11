@@ -173,7 +173,7 @@ export function AdminDashboard() {
       });
       setEditingProduct(null);
       await reloadCatalog();
-      showToast('Product saved to Firestore.');
+      showToast('Product saved successfully.');
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'products');
     }
