@@ -1,13 +1,10 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { verifyFirebaseIdToken } from '../../lib/firebaseToken';
 
 type Req = import('node:http').IncomingMessage;
 interface Res { setHeader(name:string,value:string):this; status(code:number):this; json(body:unknown):this; }
-const FIREBASE_PROJECT_ID=process.env.FIREBASE_PROJECT_ID||'thermocool-showroom-abuj-6ba1f';
-if(!getApps().length) initializeApp({projectId:FIREBASE_PROJECT_ID});
 export const config={api:{bodyParser:false}};
 
 const ADMIN_EMAIL='edushineschineduokonkwo@gmail.com';
@@ -28,8 +25,8 @@ export default async function handler(req:Req,res:Res){
   const header=typeof req.headers.authorization==='string'?req.headers.authorization:'';
   const token=header.startsWith('Bearer ')?header.slice(7).trim():'';
   if(!token)return res.status(401).json({error:'Sign in as an administrator before uploading.'});
-  const decoded=await getAuth().verifyIdToken(token);
-  if((decoded.email||'').toLowerCase()!==ADMIN_EMAIL)return res.status(403).json({error:'Administrator privileges required.'});
+  const decoded=await verifyFirebaseIdToken(token);
+  if(decoded.email!==ADMIN_EMAIL)return res.status(403).json({error:'Administrator privileges required.'});
   const productId=String(req.headers['x-product-id']||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,100);
   if(!productId)return res.status(400).json({error:'A product ID is required for this image.'});
   const contentType=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
