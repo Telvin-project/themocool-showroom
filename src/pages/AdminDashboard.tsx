@@ -32,7 +32,6 @@ import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatNaira } from '../data/storeDefaults';
-import { MIGRATED_PRODUCTS } from '../data/migratedCatalog';
 import {
   Order,
   PaySmallSmallPlan,
