@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { verifyFirebaseIdToken } from '../../lib/firebaseToken';
+import { verifyIdToken } from '../../lib/firebaseAdmin';
 
 type Req = import('node:http').IncomingMessage & { body?: any };
 interface Res { setHeader(name:string,value:string):this; status(code:number):this; json(body:unknown):this; }
@@ -38,7 +38,7 @@ export default async function handler(req:Req,res:Res) {
   try {
     const auth=typeof req.headers.authorization==='string'?req.headers.authorization:'';
     if(!auth.startsWith('Bearer '))return res.status(401).json({error:'Please sign in before applying for Credably.'});
-    const user=await verifyFirebaseIdToken(auth.slice(7).trim());
+    const user=await verifyIdToken(auth.slice(7).trim());
     const key=process.env.CREDIBLY_API_KEY;
     if(!key)return res.status(503).json({status:'awaiting_credentials',error:'CREDIBLY_API_KEY is not configured.'});
     const base=new URL(process.env.CREDIBLY_BASE_URL||'https://api.credably.ng');
