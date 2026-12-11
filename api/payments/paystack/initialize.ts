@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 type Req = import('node:http').IncomingMessage & { body?: any };
@@ -22,7 +23,7 @@ export default async function handler(req:Req,res:Res){
   if(typeof email!=='string'||!/^\S+@\S+\.\S+$/.test(email)||!Number.isFinite(amount)||amount<=0||typeof orderId!=='string'||!orderId)
    return res.status(400).json({error:'A valid email, positive amount and order ID are required.'});
   const origin=(process.env.APP_URL||'https://themocool-showroom.vercel.app').replace(/\/$/,'');
-  const reference='TSA-PS-'+Date.now()+'-'+cryptoRandom();
+  const reference='TSA-PS-'+Date.now()+'-'+crypto.randomBytes(5).toString('hex').toUpperCase();
   const response=await fetch('https://api.paystack.co/transaction/initialize',{
    method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},
    body:JSON.stringify({email,amount:Math.round(amount*100),currency:'NGN',reference,callback_url:origin+'/?checkout_callback=paystack&orderId='+encodeURIComponent(orderId),metadata:{orderId,planId:planId||null,purpose:purpose||'order_payment'}})
@@ -33,4 +34,3 @@ export default async function handler(req:Req,res:Res){
   return res.status(200).json({authorizationUrl:data.data.authorization_url,accessCode:data.data.access_code,reference:data.data.reference});
  }catch(e){console.error('Paystack initialize error',e);return res.status(502).json({error:'Paystack initialization could not be completed. Please retry.'});}
 }
-function cryptoRandom(){return Math.random().toString(36).slice(2,10).toUpperCase();}
