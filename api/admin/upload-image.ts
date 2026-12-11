@@ -1,17 +1,13 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { verifyFirebaseIdToken } from '../../lib/firebaseToken';
+import { putR2Object } from '../../lib/r2';
 
 type Req = import('node:http').IncomingMessage;
 interface Res { setHeader(name:string,value:string):this; status(code:number):this; json(body:unknown):this; }
 export const config={api:{bodyParser:false}};
 
 const ADMIN_EMAIL='edushineschineduokonkwo@gmail.com';
-function required(name:string){const value=String(process.env[name]||'').trim();if(!value)throw new Error(name+' is not configured in Vercel.');return value;}
-function client(){
- return new S3Client({region:'auto',endpoint:'https://'+required('R2_ACCOUNT_ID')+'.r2.cloudflarestorage.com',credentials:{accessKeyId:required('R2_ACCESS_KEY_ID'),secretAccessKey:required('R2_SECRET_ACCESS_KEY')}});
-}
 function publicUrl(key:string){
  const base=String(process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL||'').trim().replace(/\/+$/,'');
  if(!base)throw new Error('R2_PUBLIC_URL (or R2_PUBLIC_BASE_URL) is not configured.');
@@ -32,14 +28,17 @@ export default async function handler(req:Req,res:Res){
   const contentType=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
   if(!['image/jpeg','image/png','image/webp','image/avif','image/gif'].includes(contentType))return res.status(400).json({error:'Upload a JPG, PNG, WEBP, AVIF or GIF image.'});
   const chunks:Buffer[]=[];let total=0;
-  for await(const chunk of req as any){const b=Buffer.from(chunk);total+=b.length;if(total>4*1024*1024)return res.status(413).json({error:'Each product image must be 4 MB or smaller.'});chunks.push(b);}
+  for await(const chunk of req as any){
+   const b=Buffer.from(chunk);total+=b.length;
+   if(total>4*1024*1024)return res.status(413).json({error:'Each product image must be 4 MB or smaller.'});
+   chunks.push(b);
+  }
   if(!total)return res.status(400).json({error:'The selected image is empty.'});
-  const bucket=required('R2_BUCKET_NAME');
   const key='product-images/'+productId+'/'+crypto.randomUUID()+'-'+cleanName(String(req.headers['x-file-name']||'product-image'));
-  await client().send(new PutObjectCommand({Bucket:bucket,Key:key,Body:Buffer.concat(chunks),ContentType:contentType,CacheControl:'public, max-age=31536000, immutable',Metadata:{productid:productId}}));
+  await putR2Object({key,body:Buffer.concat(chunks),contentType,metadata:{productid:productId}});
   return res.status(200).json({ok:true,url:publicUrl(key),key,storage:'cloudflare-r2'});
  }catch(error:any){
-  console.error('Voyage-style R2 upload failed:',{code:error?.Code||error?.code||error?.name,status:error?.$metadata?.httpStatusCode,message:error?.message,requestId:error?.$metadata?.requestId});
+  console.error('R2 upload failed:',{code:error?.Code||error?.code||error?.name,status:error?.$metadata?.httpStatusCode,message:error?.message,requestId:error?.$metadata?.requestId});
   return res.status(Number(error?.status||error?.$metadata?.httpStatusCode)||500).json({error:error instanceof Error?error.message:'Cloudflare R2 upload failed.'});
  }
 }
